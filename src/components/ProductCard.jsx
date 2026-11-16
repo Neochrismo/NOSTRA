@@ -32,7 +32,7 @@ function ProductCard({ product }) {
   const handleAddToCart = (e) => {
     e.stopPropagation(); // Prevents navigating to the detail page
     e.preventDefault();
-    addToCart(product);
+    void addToCart(product).catch(() => navigate("/cart"));
   };
 
   return (

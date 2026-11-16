@@ -9,8 +9,7 @@ function ProductQuickViewModal({ product, onClose }) {
 
   const handleAddToCart = () => {
     // Add product using selected quantity
-    addToCart({ ...product, selectedQuantity: quantity });
-    onClose();
+    void addToCart({ ...product, selectedQuantity: quantity }).then(onClose).catch(() => {});
   };
 
   return (

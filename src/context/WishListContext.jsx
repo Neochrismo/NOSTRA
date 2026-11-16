@@ -1,3 +1,4 @@
+import {readWishlist,saveWishlist} from '../lib/wishlist-storage';
 import React, { createContext, useContext, useState, useEffect } from "react";
 
 const WishlistContext = createContext();
@@ -5,8 +6,7 @@ const WishlistContext = createContext();
 export function WishlistProvider({ children }) {
   const [wishlistItems, setWishlistItems] = useState(() => {
     try {
-      const saved = localStorage.getItem("wishlist_items");
-      return saved ? JSON.parse(saved) : [];
+      return readWishlist(localStorage);
     } catch {
       return [];
     }
@@ -14,7 +14,7 @@ export function WishlistProvider({ children }) {
 
   // Save to localStorage whenever wishlist changes
   useEffect(() => {
-    localStorage.setItem("wishlist_items", JSON.stringify(wishlistItems));
+    try { saveWishlist(localStorage,wishlistItems); } catch { /* Browser storage is optional. */ }
   }, [wishlistItems]);
 
   // Toggle item in/out of wishlist
@@ -56,6 +56,7 @@ export function WishlistProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useWishlist() {
   return useContext(WishlistContext);
 }

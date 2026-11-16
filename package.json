@@ -5,9 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-seo.mjs",
+    "build:hosting": "node scripts/check-hosting.mjs && npm run build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:seller-form": "node --test --test-isolation=none tests/seller-form.test.js",
+    "test:camera-upload": "node --test --test-isolation=none tests/camera-upload.test.js",
+    "https:setup": "node scripts/setup-dev-https.js",
+    "dev:https": "node scripts/start-dev-https.js",
+    "test:camera-drafts": "node --test --test-isolation=none tests/camera-store.test.js tests/capture-readiness.test.js tests/camera-upload.test.js tests/draft-id.test.js tests/upload-saved-captures.test.js tests/listing-draft.test.js",
+    "seo:generate": "node scripts/prerender-seo.mjs",
+    "test:seo": "node --test --test-isolation=none tests/seo.test.js tests/product-sharing.test.js",
+    "test:browsing": "node --test --test-isolation=none tests/browsing-state.test.js tests/category-previews.test.js tests/seo.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.2",

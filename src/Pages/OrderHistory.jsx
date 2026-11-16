@@ -1,295 +1,36 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-
-const mockOrders = [
-  {
-    id: "ORD-98241",
-    date: "2026-09-28",
-    status: "Delivered",
-    shippingAddress: "14 Broad Street, Victoria Island, Lagos",
-    paymentMethod: "Paystack (Card)",
-    totalAmount: 1300,
-    items: [
-      {
-        id: 1,
-        name: "Organic Coffee Beans",
-        price: 100,
-        quantity: 3,
-        image: "/cashcrops/beverage/coffee-beans.jpg",
-      },
-      {
-        id: 2,
-        name: "Organic Cocoa Seeds",
-        price: 100,
-        quantity: 10,
-        image: "/cashcrops/beverage/cocoa-seed2.jpg",
-      },
-    ],
-  },
-  {
-    id: "ORD-98110",
-    date: "2026-10-01",
-    status: "Dispatched",
-    shippingAddress: "14 Broad Street, Victoria Island, Lagos",
-    paymentMethod: "Bank Transfer",
-    totalAmount: 200,
-    items: [
-      {
-        id: 3,
-        name: "tea Plant",
-        price: 100,
-        quantity: 2,
-        image: "cashcrops/beverage/tea-plant.jpg",
-      },
-    ],
-  },
-  {
-    id: "ORD-98002",
-    date: "2026-10-02",
-    status: "Pending",
-    shippingAddress: "14 Broad Street, Victoria Island, Lagos",
-    paymentMethod: "Paystack (Card)",
-    totalAmount: 15000,
-    items: [
-      {
-        id: 4,
-        name: "maize",
-        price: 100,
-        quantity: 150,
-        image: "/food-crops-pictures/cereals/maize.jpg",
-      },
-    ],
-  },
-];
-
-const statusStyles = {
-  Pending: "bg-amber-100 text-amber-800 border-amber-300",
-  Dispatched: "bg-blue-100 text-blue-800 border-blue-300",
-  Delivered: "bg-green-100 text-green-800 border-green-300",
-  Cancelled: "bg-red-100 text-red-800 border-red-300",
-};
-
-export default function OrderHistory({ user }) {
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [selectedReceipt, setSelectedReceipt] = useState(null);
-
-  const filteredOrders =
-    activeFilter === "All"
-      ? mockOrders
-      : mockOrders.filter((order) => order.status === activeFilter);
-
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-      {/* Profile Header Banner */}
-      <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-5 sm:p-6 mb-6 sm:mb-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-green-700 text-white flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-xs shrink-0">
-          {user?.avatar ? (
-            <img
-              src={user.avatar}
-              alt={user.name}
-              className="w-full h-full rounded-full object-cover"
-            />
-          ) : (
-            user?.name?.charAt(0).toUpperCase() || "U"
-          )}
-        </div>
-        <div className="flex-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-            {user?.name || "Customer Name"}
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-500 mt-0.5">{user?.email || "user@example.com"}</p>
-          <span className="inline-block bg-green-50 text-green-700 text-xs font-semibold px-2.5 py-0.5 rounded-full mt-2 border border-green-100">
-            Verified Member
-          </span>
-        </div>
-        <div className="w-full sm:w-auto border-t sm:border-t-0 border-gray-100 pt-3 sm:pt-0">
-          <div className="bg-green-50/50 px-4 py-2.5 rounded-xl border border-green-100 text-center">
-            <span className="block text-lg sm:text-xl font-bold text-green-700">
-              {mockOrders.length}
-            </span>
-            <span className="text-xs text-gray-600">Total Orders</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
-        <h2 className="text-lg sm:text-xl font-bold text-gray-800">Order History</h2>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
-          {["All", "Pending", "Dispatched", "Delivered"].map((status) => (
-            <button
-              key={status}
-              onClick={() => setActiveFilter(status)}
-              className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer active:scale-95 ${
-                activeFilter === status
-                  ? "bg-green-700 text-white shadow-xs"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Orders List */}
-      {filteredOrders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-12 text-center">
-          <p className="text-gray-500 text-sm sm:text-base">No orders found matching "{activeFilter}".</p>
-          <Link
-            to="/"
-            className="mt-4 inline-block bg-green-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium hover:bg-green-800 transition active:scale-[0.98]"
-          >
-            Continue Shopping
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4 sm:space-y-6">
-          {filteredOrders.map((order) => (
-            <div
-              key={order.id}
-              className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden hover:shadow-md transition"
-            >
-              {/* Order Card Header */}
-              <div className="bg-gray-50/80 px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 text-xs sm:text-sm">
-                <div className="flex items-center gap-3 sm:gap-6">
-                  <div>
-                    <span className="text-[10px] sm:text-xs text-gray-400 block uppercase font-medium">Order ID</span>
-                    <span className="font-bold text-gray-800">{order.id}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] sm:text-xs text-gray-400 block uppercase font-medium">Date Placed</span>
-                    <span className="text-gray-700 font-medium">{order.date}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold border ${
-                      statusStyles[order.status]
-                    }`}
-                  >
-                    {order.status}
-                  </span>
-                  <button
-                    onClick={() => setSelectedReceipt(order)}
-                    className="text-xs font-semibold text-green-700 hover:text-green-800 underline cursor-pointer"
-                  >
-                    View Receipt
-                  </button>
-                </div>
-              </div>
-
-              {/* Order Items */}
-              <div className="p-4 sm:p-6 divide-y divide-gray-100">
-                {order.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-12 h-12 sm:w-14 sm:h-14 object-cover rounded-xl border border-gray-100 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-medium text-gray-800 text-xs sm:text-sm capitalize truncate">
-                          {item.name}
-                        </p>
-                        <p className="text-[11px] sm:text-xs text-gray-500 mt-0.5">
-                          Qty: {item.quantity} × ₦{item.price.toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="font-bold text-gray-900 text-xs sm:text-sm shrink-0">
-                      ₦{(item.price * item.quantity).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Card Footer */}
-              <div className="px-4 sm:px-6 py-3 bg-gray-50/40 flex justify-between items-center border-t border-gray-100 text-xs sm:text-sm">
-                <span className="text-[11px] sm:text-xs text-gray-500">
-                  Paid via {order.paymentMethod}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-gray-500">Total:</span>
-                  <span className="text-base sm:text-lg font-bold text-green-700">
-                    ₦{order.totalAmount.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Receipt Modal */}
-      {selectedReceipt && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setSelectedReceipt(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer"
-            >
-              ✕
-            </button>
-
-            <div className="text-center mb-5">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-100">
-                Official Receipt
-              </span>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 mt-3">
-                {selectedReceipt.id}
-              </h3>
-              <p className="text-xs text-gray-500">{selectedReceipt.date}</p>
-            </div>
-
-            <div className="border-t border-b border-dashed border-gray-200 py-3 mb-4 space-y-2 text-xs sm:text-sm">
-              {selectedReceipt.items.map((item) => (
-                <div key={item.id} className="flex justify-between items-center">
-                  <span className="text-gray-700 truncate pr-2">
-                    {item.name} (x{item.quantity})
-                  </span>
-                  <span className="font-medium text-gray-900 shrink-0">
-                    ₦{(item.price * item.quantity).toLocaleString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2 text-xs text-gray-600 mb-6">
-              <div className="flex justify-between items-start gap-2">
-                <span className="shrink-0">Shipping Address:</span>
-                <span className="font-semibold text-gray-800 text-right">
-                  {selectedReceipt.shippingAddress}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>Payment Method:</span>
-                <span className="font-semibold text-gray-800">
-                  {selectedReceipt.paymentMethod}
-                </span>
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-gray-100 text-sm font-bold text-gray-900">
-                <span>Grand Total:</span>
-                <span className="text-green-700 text-base">
-                  ₦{selectedReceipt.totalAmount.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => window.print()}
-              className="w-full bg-green-700 text-white py-3 rounded-xl font-semibold hover:bg-green-800 transition active:scale-[0.98] cursor-pointer"
-            >
-              🖨️ Print Receipt
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+import PurchaseReviews from '../components/PurchaseReviews';
+import OrderCarePanel from '../components/OrderCarePanel';
+import MessageSeller from '../components/MessageSeller';
+import OrderDelivery from '../components/OrderDelivery';
+import { useEffect,useState } from 'react';
+import { Link,useParams,useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { commerceRequest,formatMoney } from '../lib/commerce-api';
+import { displayUnit } from '../lib/product-unit';
+import Footer from '../components/Footer';
+function Lines({items}){return <div className="divide-y">{items.map(item=><div key={item.id} className="py-3"><p className="font-semibold">{item.productTitle}</p><p className="text-sm text-stone-600">{item.quantity} {displayUnit(item)} × {formatMoney(item.unitPrice,item.currency)}</p>{item.gradeSnapshot&&<p className="text-sm text-stone-500">Grade: {item.gradeSnapshot}</p>}<p className="font-medium mt-1">{formatMoney(item.lineTotal,item.currency)}</p></div>)}</div>;}
+function Orders({seller=false,id}) {
+ const [state,setState]=useState(null),[attempt,setAttempt]=useState(0),[page,setPage]=useState(1),[error,setError]=useState(''),[busy,setBusy]=useState(false),[reason,setReason]=useState(''),[tracking,setTracking]=useState(''),[open,setOpen]=useState(null);
+ const location=useLocation(),path=seller?`/seller-orders?page=${page}`:id?`/orders/${id}`:`/orders?page=${page}`,key=`${path}:${attempt}`;
+ useEffect(()=>{const controller=new AbortController();commerceRequest(path,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted)setState({key,...result});}).catch(error=>{if(!controller.signal.aborted)setState({key,error:error.message});});return()=>controller.abort();},[path,key]);
+ async function cancel(order){if(busy)return;setBusy(true);setError('');try{if(seller)await commerceRequest(`/seller-orders/${order.id}`,{method:'PATCH',body:{status:'CANCELLED',expectedUpdatedAt:order.updatedAt,note:reason}});else await commerceRequest(`/orders/${order.id}/cancel`,{method:'POST',body:{reason}});setOpen(null);setReason('');setAttempt(n=>n+1);}catch(error){setError(error.message);}finally{setBusy(false);}}
+ if(state?.key!==key)return <p role="status">Loading orders…</p>;
+ if(state.error)return <div role="alert"><p>{state.error}</p><button className="underline mt-3" onClick={()=>setAttempt(n=>n+1)}>Try again</button></div>;
+ const rows=id?[state.data]:state.data;
+ return <>{location.state?.created&&id&&<p role="status" className="mb-5 p-4 rounded-xl bg-green-50 text-green-900">Order created successfully. It is unpaid; no payment or delivery confirmation has been issued.</p>}{error&&<p role="alert" className="text-red-700 mb-4">{error}</p>}<button className="text-sm underline mb-5" onClick={()=>setAttempt(n=>n+1)}>Refresh orders</button>{!rows.length?<p>No orders yet. <Link to={seller?'/sell':'/'} className="underline text-green-800">{seller?'Manage listings':'Explore products'}</Link></p>:<div className="space-y-6">{rows.map(order=>{
+ const parent=seller?order.order:order,payment=parent.paymentStatus,canCancel=payment==='UNPAID'&&parent.status==='PENDING';
+ const deliveryRecorded=seller?Boolean(order.deliverySnapshot):Boolean(order.sellerOrders.length&&order.sellerOrders.every(sub=>sub.deliverySnapshot));
+ const next={PENDING:'PROCESSING',PROCESSING:'SHIPPED',SHIPPED:'DELIVERED'}[order.status];
+ return <article key={order.id} className="border rounded-xl p-5"><div className="flex justify-between gap-4 flex-wrap"><div><h2 className="font-bold text-lg">{seller?'Seller order':'Order'} {order.id.slice(0,8).toUpperCase()}</h2><p className="text-xs text-stone-500 break-all mt-1">Reference: {order.id}</p><p className="text-sm text-stone-500 mt-1">{new Date(order.createdAt).toLocaleString()}</p></div><p className="font-semibold">{order.status.replaceAll('_',' ')} · {payment==='PAID'?(parent.paymentEnvironment==='SIMULATION'?'Test payment confirmed':'Paid'):'Unpaid'}</p></div>
+ {seller?<><Lines items={order.items}/><OrderDelivery snapshot={order.deliverySnapshot} amount={order.shippingAmount} currency={order.currency} plan={order.deliveryPlan} paymentStatus={payment}/><MessageSeller sellerOrderId={order.id} label="Message buyer"/><OrderCarePanel sub={order} paymentStatus={payment} onChanged={()=>setAttempt(n=>n+1)}/><PurchaseReviews sub={order}/></>:order.sellerOrders.map(sub=><section className="mt-5 border-t pt-4" key={sub.id}><h3 className="font-semibold text-green-900">{sub.sellerNameSnapshot||'Seller'} <span className="text-sm font-normal text-stone-500">· {sub.status.toLowerCase()}</span></h3><Lines items={sub.items}/><OrderDelivery snapshot={sub.deliverySnapshot} amount={sub.shippingAmount} currency={sub.currency} plan={sub.deliveryPlan} paymentStatus={payment}/><MessageSeller sellerOrderId={sub.id}/><OrderCarePanel sub={sub} paymentStatus={payment} buyer onChanged={()=>setAttempt(n=>n+1)}/><PurchaseReviews sub={sub}/>{sub.trackingReference&&<p className="text-sm">Dispatch reference: {sub.trackingReference}</p>}{sub.fulfilmentNote&&<p className="text-sm text-stone-500">{sub.fulfilmentNote}</p>}</section>)}
+ <p className="font-bold text-green-800 mt-4">Products: {formatMoney(order.subtotal,order.currency)}</p>{deliveryRecorded?<><p className="text-sm mt-1">Delivery: {formatMoney(seller?order.shippingAmount:order.shippingTotal,order.currency)}</p><p className="font-bold mt-1">Products + delivery: {formatMoney(order.total,order.currency)}</p></>:<p className="text-sm mt-1 text-stone-500">Delivery pricing is pending for this earlier order.</p>}{parent.paymentEnvironment==='SIMULATION'?<p className="text-sm text-amber-900 mt-3 rounded-lg bg-amber-50 p-3">Test order — no real money was collected. Do not dispatch real goods. Seller payouts and wallet credits are not connected.</p>:<p className="text-sm text-stone-500 mt-1">Live payment collection is not connected.</p>}
+ <p className="text-sm mt-4">Recipient: {parent.shippingName} · {parent.shippingPhone}</p><p className="text-sm text-stone-600">{[parent.shippingAddress1,parent.shippingAddress2,parent.shippingLandmark,parent.shippingCity,parent.shippingRegion,parent.shippingCountry,parent.shippingPostalCode].filter(Boolean).join(', ')}</p>
+ {!seller&&parent.paymentEnvironment==='SIMULATION'&&<Link className="inline-block rounded-lg bg-green-800 text-white px-4 py-2.5 mt-4" to={'/orders/'+order.id+'/payment'}>{payment==='PAID'?'View test payment':'Continue to test payment'}</Link>}{canCancel&&parent.reservationExpiresAt&&<p className="text-sm mt-3 text-amber-800">Stock held until {new Date(parent.reservationExpiresAt).toLocaleString()}. Unpaid reservations expire automatically.</p>}{order.cancellationReason&&<p className="text-sm mt-3">{order.cancellationReason}</p>}
+ {!seller&&!id&&<Link to={`/orders/${order.id}`} className="inline-block mt-4 underline mr-5 text-green-800">View order</Link>}
+ {canCancel&&<button disabled={busy} className="text-red-700 underline mt-4" onClick={()=>{setOpen(open===order.id?null:order.id);setReason('');}}>{seller?'Decline unpaid order':'Cancel unpaid order'}</button>}
+ {open===order.id&&canCancel&&<form className="mt-4 space-y-3" onSubmit={event=>{event.preventDefault();void cancel(order);}}>{seller&&<p className="text-sm text-amber-800">Declining cancels the entire unpaid checkout, including other sellers, and releases its stock. The buyer can place a new order.</p>}<label className="block text-sm">Reason<input required minLength={3} maxLength={500} value={reason} onChange={event=>setReason(event.target.value)} className="block border rounded-lg p-3 w-full mt-1"/></label><button disabled={busy} className="bg-red-700 text-white px-4 py-2 rounded-lg">{busy?'Cancelling…':'Confirm cancellation'}</button></form>}
+ {seller&&payment!=='PAID'&&parent.status!=='CANCELLED'&&<p className="mt-4 bg-amber-50 text-amber-900 rounded-lg p-3 text-sm">Awaiting payment. Processing and dispatch are disabled until payment is confirmed.</p>}
+ {seller&&payment==='PAID'&&next&&(!order.deliveryPlan||next==='PROCESSING')&&<form className="mt-4 space-y-3 border-t pt-4" onSubmit={async event=>{event.preventDefault();if(busy)return;setBusy(true);setError('');try{await commerceRequest(`/seller-orders/${order.id}`,{method:'PATCH',body:{status:next,expectedUpdatedAt:order.updatedAt,note:reason,...(next==='SHIPPED'?{trackingReference:tracking}:{})}});setReason('');setTracking('');setAttempt(n=>n+1);}catch(error){setError(error.message);}finally{setBusy(false);}}}><label className="block text-sm">Fulfilment note<input required minLength={3} maxLength={500} value={reason} onChange={event=>setReason(event.target.value)} className="block w-full border rounded-lg p-3 mt-1"/></label>{next==='SHIPPED'&&<label className="block text-sm">Tracking / dispatch reference<input required maxLength={150} value={tracking} onChange={event=>setTracking(event.target.value)} className="block w-full border rounded-lg p-3 mt-1"/></label>}<button disabled={busy} className="bg-green-800 text-white rounded-lg px-4 py-2">Mark as {next.toLowerCase()}</button></form>}
+ </article>;})}</div>}{state.pagination&&(state.pagination.hasNextPage||page>1)&&<nav className="flex gap-5 mt-6" aria-label="Order pages"><button disabled={page===1} onClick={()=>setPage(n=>n-1)}>Previous</button><span>Page {page}</span><button disabled={!state.pagination.hasNextPage} onClick={()=>setPage(n=>n+1)}>Next</button></nav>}</>;
 }
+export default function OrderHistory({seller=false}){const {user,loading}=useAuth(),{orderId}=useParams();return <><main className="max-w-4xl mx-auto p-4 sm:p-8 min-h-[65vh]"><div className="flex flex-wrap justify-between gap-4 mb-6"><Link to="/order-problems" className="text-green-800 underline">Order problems</Link><h1 className="text-3xl font-bold">{seller?'Seller orders':orderId?'Order details':'Your orders'}</h1><Link to={seller?'/sell':'/cart'} className="text-green-800 underline">{seller?'Seller workspace':'Your cart'}</Link></div>{loading?<p>Checking your session…</p>:!user?<p><Link to="/login" state={{from:seller?'/sell/orders':'/orders'}} className="underline">Sign in</Link> to view orders.</p>:<Orders key={`${user.id}:${orderId||seller}`} seller={seller} id={orderId}/>}</main><Footer/></>;}

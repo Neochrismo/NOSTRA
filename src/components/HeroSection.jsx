@@ -1,31 +1,35 @@
+import { useCatalogue } from "../context/catalogue-context";
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import categories from '../data/categories';
 
 const ACCESS_KEY = 'GbbmBW3YZQRpr3y6IiQYQr4TmlV1i1axiEtq4pNWrkY';
 const QUERIES = ['tomato', 'yam', 'pepper'];
 
+let cachedHeroImages=[],heroImagesRequest;
+
 function HeroSection() {
-  const [images, setImages] = useState([]);
+  const { categories } = useCatalogue();
+  const [images, setImages] = useState(()=>cachedHeroImages);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState(null);
 
   useEffect(() => {
-    async function fetchImages() {
-      try {
-        const requests = QUERIES.map((query) =>
+    let active=true;
+    if(cachedHeroImages.length)return;
+    if(!heroImagesRequest)heroImagesRequest=(async()=>{
+      const requests = QUERIES.map((query) =>
           fetch(
             `https://api.unsplash.com/search/photos?query=${query}&per_page=1`,
             { headers: { Authorization: `Client-ID ${ACCESS_KEY}` } }
           ).then((res) => res.json())
         );
         const results = await Promise.all(requests);
-        setImages(results.map((data) => data.results?.[0]).filter(Boolean));
-      } catch (err) {
-        console.error('Error fetching images:', err);
-      }
-    }
-    fetchImages();
+
+      cachedHeroImages=results.map(data=>data.results?.[0]).filter(Boolean);
+      return cachedHeroImages;
+    })().finally(()=>{heroImagesRequest=null;});
+    heroImagesRequest.then(data=>{if(active)setImages(data);}).catch(()=>{/* The reserved banner space stays stable while offline. */});
+    return()=>{active=false;};
   }, []);
 
   useEffect(() => {

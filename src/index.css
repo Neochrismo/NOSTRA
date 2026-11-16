@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+.product-rail::-webkit-scrollbar { display: none; }
+.subcategory-tabs::-webkit-scrollbar { display: none; }
+.product-rail-card { flex: 0 0 max(108px, calc((100% - 16px) / 2.65)); }
+@media (min-width: 640px) { .product-rail-card { flex-basis: 168px; } }
+@media (min-width: 1024px) { .product-rail-card { flex-basis: 184px; } }
+
 html,
 body,
 #root {
@@ -12,4 +18,24 @@ body,
 body {
   min-width: 320px;
   font-family: system-ui, sans-serif;
+}/* Shared mobile foundations: prevent zooming inputs and keep content readable. */
+html { scroll-padding-top: 9rem; }
+body { color: #1c2520; background: #fff; -webkit-font-smoothing: antialiased; }
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+button:not(:disabled), select { cursor: pointer; }
+:where(a,button,input,select,textarea):focus-visible { outline: 3px solid #86b695; outline-offset: 3px; }
+input,textarea,select { font: inherit; }
+textarea { resize: vertical; }
+img,video { max-width: 100%; }
+main, section, article, aside, form, fieldset { min-width: 0; }
+main p, main dd, main h1, main h2, main h3 { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+ input,textarea,select { font-size: 16px !important; }
+ main { padding-left: 1rem; padding-right: 1rem; }
+ main h1 { font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
+ main h2 { line-height: 1.25; }
+ main form :is(button[type="submit"],button:not([type])) { max-width: 100%; }
+ .mobile-dock { box-shadow: 0 -5px 24px rgb(0 0 0 / .035); }
 }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }

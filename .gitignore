@@ -22,3 +22,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local development certificates/private keys
+.certs/
+
+# Hosting secrets and temporary verification/build artifacts.
+.env
+.env.*
+!.env.example
+.netlify/
+work/

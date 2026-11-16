@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [loginData, setLoginData] = useState({
@@ -14,6 +15,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     setLoginData({
@@ -22,7 +24,7 @@ export default function Login() {
     });
   }
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
 
     if (!loginData.email || !loginData.password) {
@@ -32,19 +34,18 @@ export default function Login() {
 
     setError("");
 
-    const mockUser = {
-      id: 101,
-      name: "Alex Johnson",
-      email: loginData.email,
-    };
-    const mockToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...";
-
-    login(mockUser, mockToken);
-    navigate("/");
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const account=await login({ ...loginData, rememberMe });
+      const from=location.state?.from;
+      navigate(typeof from==='string'&&from.startsWith('/')&&!from.startsWith('//')&&!from.includes(':')?from:account.primaryWorkspace==='LOGISTICS'?'/logistics':account.primaryWorkspace==='SELLER'?'/seller':'/dashboard',{replace:true,state:from?{resumeBrowse:true}:undefined});
+    } catch (error) { setError(error.message); }
+    finally { setSubmitting(false); }
   }
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginData.email);
-  const isPasswordValid = loginData.password.length >= 6;
+  const isPasswordValid = loginData.password.length >= 1;
   const isFormValid = isEmailValid && isPasswordValid;
 
   return (
@@ -54,11 +55,13 @@ export default function Login() {
           Welcome Back
         </h2>
 
+        {location.state?.registered && <p role="status" className="mb-4 text-green-700">Account created. You can now sign in.</p>}
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <input
               type="email"
               name="email"
+              autoComplete="email"
               placeholder="Email Address"
               value={loginData.email}
               onChange={handleChange}
@@ -71,6 +74,7 @@ export default function Login() {
             <input
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="current-password"
               placeholder="Password"
               value={loginData.password}
               onChange={handleChange}
@@ -90,12 +94,7 @@ export default function Login() {
               Show Password
             </label>
 
-            <Link
-              to="/forgot-password"
-              className="text-green-600 hover:underline font-medium text-left sm:text-right"
-            >
-              Forgot Password?
-            </Link>
+
           </div>
 
           <label className="flex items-center gap-2 text-xs sm:text-sm cursor-pointer text-gray-700 select-none">
@@ -112,17 +111,17 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={!isFormValid}
+            disabled={!isFormValid || submitting}
             className="w-full rounded-lg bg-green-600 py-3 font-semibold text-white transition hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-sm sm:text-base shadow-sm hover:shadow active:scale-[0.99]"
           >
-            Login
+            {submitting ? "Signing in…" : "Login"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-xs sm:text-sm text-gray-600">
           Don't have an account?{" "}
           <Link
-            to="/signup"
+            to="/signup" state={{from:location.state?.from}}
             className="font-semibold text-green-600 hover:underline"
           >
             Sign Up

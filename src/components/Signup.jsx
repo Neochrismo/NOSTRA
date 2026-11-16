@@ -1,13 +1,14 @@
+import { authRequest } from "../lib/auth-api";
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 function Signup() {
-  const navigate = useNavigate();
+  const navigate = useNavigate(), location=useLocation();
 
   const [formData, setFormData] = useState({
+    accountType: "",
     firstName: "",
     lastName: "",
-    username: "",
     email: "",
     phone: "",
     password: "",
@@ -17,6 +18,7 @@ function Signup() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -26,7 +28,7 @@ function Signup() {
     });
   }
 
-  function handleSignup(e) {
+  async function handleSignup(e) {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
@@ -40,8 +42,17 @@ function Signup() {
     }
 
     setError("");
-    console.log(formData);
-    navigate("/login");
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await authRequest('/register', { method: 'POST', body: {
+        name: `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim(),
+        accountType:formData.accountType, email: formData.email, password: formData.password, termsAgreed: formData.termsAgreed,
+        ...(formData.phone.trim() ? { phone: formData.phone.trim() } : {}),
+      } });
+      navigate('/login', { state: { registered: true, from:formData.accountType==='LOGISTICS'?'/logistics/register':formData.accountType==='SELLER'?'/sell':location.state?.from||'/dashboard' } });
+    } catch (error) { setError(error.message); }
+    finally { setSubmitting(false); }
   }
 
   return (
@@ -51,7 +62,7 @@ function Signup() {
           Create Account
         </h2>
 
-        <form onSubmit={handleSignup} className="space-y-4">
+        <form onSubmit={handleSignup} className="space-y-4"><label className="block text-sm font-medium">How would you like to start?<select required name="accountType" value={formData.accountType} onChange={handleChange} className="block w-full border rounded-lg p-3 mt-2"><option value="">Choose an account use</option><option value="BUYER">Buy products</option><option value="SELLER">Sell products</option><option value="LOGISTICS">Provide logistics / delivery only</option></select><span className="block text-xs text-stone-500 mt-2">You can add other roles later. Sellers and logistics providers need admin approval before operations.</span></label>
           {/* Grid layout: 1 col on mobile, 2 cols on tablet/desktop */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <input
@@ -74,15 +85,7 @@ function Signup() {
             />
           </div>
 
-          <input
-            type="text"
-            name="username"
-            placeholder="Username"
-            value={formData.username}
-            onChange={handleChange}
-            required
-            className="w-full border border-gray-300 rounded-lg p-3 text-sm sm:text-base focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
-          />
+
 
           <input
             type="email"
@@ -97,7 +100,7 @@ function Signup() {
           <input
             type="tel"
             name="phone"
-            placeholder="Phone Number"
+            placeholder="Phone Number (e.g. +2348012345678)"
             value={formData.phone}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3 text-sm sm:text-base focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -106,7 +109,10 @@ function Signup() {
           <input
             type={showPassword ? "text" : "password"}
             name="password"
-            placeholder="Password"
+            minLength={12}
+            maxLength={128}
+            autoComplete="new-password"
+            placeholder="Password (at least 12 characters)"
             value={formData.password}
             onChange={handleChange}
             required
@@ -149,16 +155,17 @@ function Signup() {
 
           <button
             type="submit"
+            disabled={submitting}
             className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold cursor-pointer text-sm sm:text-base shadow-sm hover:shadow active:scale-[0.99]"
           >
-            Create Account
+            {submitting ? "Creating account…" : "Create Account"}
           </button>
         </form>
 
         <p className="text-center mt-6 text-xs sm:text-sm text-gray-600">
           Already have an account?{" "}
           <Link
-            to="/login"
+            to="/login" state={{from:location.state?.from}}
             className="text-green-600 font-semibold hover:underline"
           >
             Login

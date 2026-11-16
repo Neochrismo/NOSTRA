@@ -1,7 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /checkout
-Disallow: /cart
-Disallow: /account
-
-Sitemap: https://yourdomain.com/sitemap.xml
+Disallow: /api/
+Sitemap: https://nostraneo.netlify.app/sitemap.xml

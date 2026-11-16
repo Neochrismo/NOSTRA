@@ -3,7 +3,7 @@ import categories from "../data/categories";
 import products from "../data/product";
 import ProductSection from "../components/ProductSection";
 import Footer from "../components/Footer";
-import React, { useMemo, useState } from "react";
+import  { useMemo, useState } from "react";
 import ProductFilterSort from "../components/ProductFilterSort";
 
 function CategoryPage({ categoryName }) {

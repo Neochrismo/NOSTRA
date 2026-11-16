@@ -1,209 +1,24 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { useCart } from "../context/CartContext";
-import Footer from "../components/Footer";
-
-function CartPage() {
-  const { cart, updateQuantity, removeFromCart, subtotal, clearCart } = useCart();
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
-
-  // Form State
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
-    address: "",
-    paymentMethod: "card",
-  });
-
-  const deliveryFee = cart.length > 0 ? 1500 : 0;
-  const grandTotal = subtotal + deliveryFee;
-
-  const handleInputChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleCheckout = (e) => {
-    e.preventDefault();
-    if (cart.length === 0) return;
-
-    setPaymentSuccess(true);
-    clearCart();
-  };
-
-  return (
-    <>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 min-h-[70vh]">
-        <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-gray-900">
-          Shopping Cart
-        </h1>
-
-        {paymentSuccess ? (
-          <div className="bg-green-50 border border-green-200 text-green-800 p-6 sm:p-8 rounded-2xl text-center max-w-xl mx-auto shadow-xs">
-            <h2 className="text-xl sm:text-2xl font-bold mb-2">Order Placed Successfully!</h2>
-            <p className="text-sm sm:text-base text-gray-600 mb-6">
-              Thank you, <strong>{formData.fullName || "Customer"}</strong>. We have received your order and sent a confirmation email to <strong>{formData.email}</strong>.
-            </p>
-            <Link
-              to="/"
-              onClick={() => setPaymentSuccess(false)}
-              className="inline-block w-full sm:w-auto bg-green-700 text-white px-6 py-3 rounded-xl font-semibold hover:bg-green-800 transition active:scale-[0.98]"
-            >
-              Continue Shopping
-            </Link>
-          </div>
-        ) : cart.length === 0 ? (
-          <div className="text-center py-12 sm:py-16 bg-gray-50/50 rounded-2xl border border-dashed border-gray-200">
-            <p className="text-gray-500 text-base sm:text-lg mb-4">Your cart is currently empty.</p>
-            <Link
-              to="/"
-              className="inline-block bg-green-700 text-white px-6 py-3 rounded-xl font-semibold hover:bg-green-800 transition active:scale-[0.98]"
-            >
-              Explore Products
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
-            {/* ITEM LIST */}
-            <div className="lg:col-span-2 space-y-4">
-              {cart.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gray-100 p-4 rounded-2xl bg-white shadow-xs"
-                >
-                  <div className="flex items-center gap-3 sm:gap-4 flex-1">
-                    <img
-                      src={item.image || "/placeholder.jpg"}
-                      alt={item.name}
-                      className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl bg-gray-100 shrink-0"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-base sm:text-lg text-gray-900 capitalize truncate">
-                        {item.name}
-                      </h3>
-                      <p className="text-xs text-gray-500">{item.grade}</p>
-                      <p className="text-xs sm:text-sm font-semibold text-gray-800 mt-1">
-                        ₦{item.price.toLocaleString()}{" "}
-                        <span className="text-gray-400 font-normal">/ {item.unit}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* CONTROLS & SUB-TOTAL (Mobile stacked / Desktop row) */}
-                  <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100">
-                    {/* QUANTITY CONTROLS */}
-                    <div className="flex items-center gap-1 border border-gray-200 rounded-lg p-1 bg-gray-50">
-                      <button
-                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                        className="w-8 h-8 flex items-center justify-center text-gray-700 font-bold hover:bg-white rounded transition active:bg-gray-200"
-                        aria-label="Decrease quantity"
-                      >
-                        -
-                      </button>
-                      <span className="font-semibold text-sm w-8 text-center">{item.quantity}</span>
-                      <button
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        className="w-8 h-8 flex items-center justify-center text-gray-700 font-bold hover:bg-white rounded transition active:bg-gray-200"
-                        aria-label="Increase quantity"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <div className="text-right min-w-[90px]">
-                      <p className="font-bold text-sm sm:text-base text-gray-900">
-                        ₦{(item.price * item.quantity).toLocaleString()}
-                      </p>
-                      <button
-                        onClick={() => removeFromCart(item.id)}
-                        className="text-xs text-red-500 hover:text-red-700 hover:underline mt-0.5"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* CHECKOUT & ORDER SUMMARY */}
-            <div className="bg-gray-50 p-5 sm:p-6 rounded-2xl border border-gray-200 h-fit space-y-6">
-              <h2 className="text-lg sm:text-xl font-bold border-b border-gray-200 pb-3 text-gray-900">
-                Checkout Details
-              </h2>
-
-              <form onSubmit={handleCheckout} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    name="fullName"
-                    required
-                    value={formData.fullName}
-                    onChange={handleInputChange}
-                    placeholder="John Doe"
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-green-600 bg-white transition"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    placeholder="john@example.com"
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-green-600 bg-white transition"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1">Delivery Address</label>
-                  <textarea
-                    name="address"
-                    required
-                    rows="3"
-                    value={formData.address}
-                    onChange={handleInputChange}
-                    placeholder="Enter full shipping address..."
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-green-600 bg-white transition resize-none"
-                  />
-                </div>
-
-                {/* SUMMARY AMOUNTS */}
-                <div className="border-t border-gray-200 pt-4 space-y-2 text-sm">
-                  <div className="flex justify-between text-gray-600">
-                    <span>Subtotal</span>
-                    <span className="font-medium text-gray-800">₦{subtotal.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-gray-600">
-                    <span>Delivery Fee</span>
-                    <span className="font-medium text-gray-800">₦{deliveryFee.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-base sm:text-lg text-gray-900 border-t border-gray-200 pt-3 mt-2">
-                    <span>Grand Total</span>
-                    <span className="text-green-700">₦{grandTotal.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full bg-green-700 text-white font-bold py-3.5 rounded-xl hover:bg-green-800 transition active:scale-[0.99] shadow-xs cursor-pointer"
-                >
-                  Pay ₦{grandTotal.toLocaleString()}
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
-
-      <Footer />
-    </>
-  );
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { formatMoney } from '../lib/commerce-api';
+import { mediaUrl } from '../lib/camera-api';
+import { displayUnit } from '../lib/product-unit';
+import Footer from '../components/Footer';
+function CartLine({item}) {
+ const {updateQuantity,removeFromCart}=useCart();const [quantity,setQuantity]=useState(item.quantity),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function run(action){setBusy(true);setError('');try{await action();}catch(error){setError(error.message);}finally{setBusy(false);}}
+ return <article className="border rounded-xl p-4 space-y-3"><div className="flex gap-4"><img src={item.image?mediaUrl(item.image):'/catalogue-placeholder.svg'} alt={item.title} className="w-20 h-20 object-cover rounded-lg"/><div><h2 className="font-bold">{item.title}</h2><p className="text-sm text-stone-600">Sold by {item.sellerName}</p><p className="text-green-800 font-semibold">{formatMoney(item.price,item.currency)} / {displayUnit(item)}</p>{item.grade&&<p className="text-sm">Grade: {item.grade}</p>}</div></div>
+  <form onSubmit={event=>{event.preventDefault();void run(()=>updateQuantity(item.productId,quantity));}} className="flex flex-wrap gap-3 items-end"><label className="text-sm">Quantity ({displayUnit(item)})<input type="number" required min={item.minOrderQuantity} step="0.001" value={quantity} onChange={event=>setQuantity(event.target.value)} className="block w-32 border rounded-lg p-2 mt-1"/></label><button disabled={busy} className="border rounded-lg px-3 py-2 disabled:opacity-50">Update</button><button type="button" disabled={busy} onClick={()=>run(()=>removeFromCart(item.productId))} className="text-red-700 underline px-2 py-2">Remove</button><p className="ml-auto font-bold py-2">{formatMoney(item.lineTotal,item.currency)}</p></form>
+  <p className="text-xs text-stone-500">Available: {item.availableQuantity} · Minimum order: {item.minOrderQuantity} {displayUnit(item)}</p>
+  {item.unavailableReason&&<p role="alert" className="text-sm text-amber-800">{item.unavailableReason}</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+ </article>;
 }
-
-export default CartPage;
+export default function CartPage() {
+ const {user}=useAuth(),{cart,cartData,loading,error,refreshCart}=useCart();
+ return <><main className="max-w-5xl mx-auto p-4 sm:p-8 min-h-[65vh]"><h1 className="text-3xl font-bold mb-6">Your cart</h1>{loading?<p role="status">Loading your cart…</p>:!user?<p><Link to="/login" state={{from:'/cart'}} className="underline text-green-800">Sign in</Link> to save a cart to your account.</p>:!user.roles.includes('BUYER')?<p>Buying is optional for this account. <Link to="/dashboard" className="underline text-green-800">Enable buying from Your dashboards</Link> to use a cart.</p>:<>
+  {error&&<p role="alert" className="text-red-700 mb-4">{error}</p>}
+  {!cart.length?<div><p>Your cart is empty.</p><Link to="/" className="underline text-green-800 inline-block mt-3">Explore products</Link></div>:<div className="grid lg:grid-cols-[1fr_280px] gap-6"><div className="space-y-4">{cart.map(item=><CartLine key={`${item.productId}:${item.quantity}`} item={item}/>)}</div><aside className="border rounded-xl p-5 h-fit space-y-4"><h2 className="font-bold text-xl">Order summary</h2><p className="flex justify-between gap-3"><span>Products subtotal</span><strong>{formatMoney(cartData.subtotal,cartData.currency||'NGN')}</strong></p><p className="text-sm text-stone-600">Choose a delivery service for each seller at checkout. Fees depend on your destination. Payment is not connected yet; orders remain unpaid.</p>{cartData.canCheckout?<Link to="/checkout" className="block text-center bg-green-800 text-white rounded-lg px-4 py-3">Review checkout</Link>:<p className="text-amber-800 text-sm">Resolve unavailable items before checkout.</p>}<button className="underline text-sm" onClick={()=>refreshCart().catch(()=>{})}>Refresh availability</button></aside></div>}
+ </>}</main><Footer/></>;
+}

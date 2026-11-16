@@ -1,0 +1,4 @@
+import {apiGet} from './catalogue-api';
+const pages=new Map(),pending=new Map(),MAX=24,TTL=30000;
+export function peekProductPage(slug,page){return pages.get(slug+':'+page)?.data||null;}
+export function loadProductPage(slug,page,{refresh=false}={}){const key=slug+':'+page,cached=pages.get(key);if(!refresh&&cached&&Date.now()-cached.at<TTL)return Promise.resolve(cached.data);if(pending.has(key))return pending.get(key);const task=apiGet('/catalogue-products/'+encodeURIComponent(slug)+'?page='+page+'&limit=20',AbortSignal.timeout(20000)).then(data=>{pages.delete(key);pages.set(key,{at:Date.now(),data});while(pages.size>MAX)pages.delete(pages.keys().next().value);return data;}).catch(error=>{if(error.status===404)pages.delete(key);throw error;}).finally(()=>pending.delete(key));pending.set(key,task);return task;}

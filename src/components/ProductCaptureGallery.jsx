@@ -1,0 +1,7 @@
+import {mediaUrl} from '../lib/camera-api';
+
+export default function ProductCaptureGallery({offers}) {
+ const groups=offers.map(offer=>({...offer,captures:(offer.media||[]).filter(capture=>(!capture.status||capture.status==='READY')&&capture.url)})).filter(offer=>offer.captures.length);
+ if(!groups.length)return null;
+ return <section aria-label="All product photos and videos" className="mt-8 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6"><h2 className="text-xl font-semibold">Product photos and videos</h2><div className="space-y-8 mt-5">{groups.map(offer=><section key={offer.id} aria-label={offer.title+' captures'}>{groups.length>1&&<h3 className="font-medium mb-3">{offer.title} · {offer.seller?.sellerProfile?.displayName||'Seller'}</h3>}<div className="grid gap-5 sm:grid-cols-2">{offer.captures.map((capture,index)=><figure key={capture.id||capture.url} className="min-w-0 overflow-hidden rounded-xl bg-stone-50 border border-stone-100">{capture.mediaType==='IMAGE'?<img src={mediaUrl(capture.url)} alt={offer.title+' — photo '+(index+1)} loading="lazy" className="w-full max-h-[42rem] object-contain"/>:<video src={mediaUrl(capture.url)} aria-label={offer.title+' — video '+(index+1)} controls playsInline preload="none" className="w-full max-h-[42rem] bg-black"/>}<figcaption className="p-3 text-xs text-stone-500">{capture.mediaType==='IMAGE'?'Photo':'Video'} {index+1}</figcaption></figure>)}</div></section>)}</div></section>;
+}

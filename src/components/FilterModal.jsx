@@ -1,8 +1,9 @@
+import { useCatalogue } from "../context/catalogue-context";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import products from "../data/product";
 
 function FilterModal({ isOpen, onClose }) {
+  const { products } = useCatalogue();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -39,7 +40,7 @@ function FilterModal({ isOpen, onClose }) {
   const categories = useMemo(() => {
     const cats = products.map((p) => p.category).filter(Boolean);
     return ["all", ...new Set(cats)];
-  }, []);
+  }, [products]);
 
   // Filter products based on search term & category
   const { exactMatches, relatedSuggestions } = useMemo(() => {
@@ -79,7 +80,7 @@ function FilterModal({ isOpen, onClose }) {
     }
 
     return { exactMatches: exact, relatedSuggestions: related.slice(0, 4) };
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, products]);
 
   // Touch handlers for mobile drag down
   const handleTouchStart = (e) => {
@@ -220,7 +221,7 @@ function FilterModal({ isOpen, onClose }) {
                         {product.name}
                       </p>
                       <p className="text-xs text-green-700 font-bold mt-0.5">
-                        ₦{product.price?.toLocaleString()}
+                        View product & sellers
                       </p>
                     </div>
                   </Link>
@@ -261,7 +262,7 @@ function FilterModal({ isOpen, onClose }) {
                             {product.name}
                           </p>
                           <p className="text-xs text-green-700 font-bold mt-0.5">
-                            ₦{product.price?.toLocaleString()}
+                            View product & sellers
                           </p>
                         </div>
                       </Link>

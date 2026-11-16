@@ -110,5 +110,28 @@ const categories = [
         },
     ],
 },
+{
+    name: "Perishable Products",
+    slug: "perishable-products",
+
+    subCategory: [
+        {
+            name:"Fresh Fruits",
+            slug: "fresh-fruits"
+        },
+        {
+            name:"Fresh Vegetables",
+            slug: "fresh-vegetables"
+        },
+        {
+            name:"Fresh Flowers",
+            slug: "fresh-flowers"
+        },
+        {
+            name:"Fresh Herbs",
+            slug: "fresh-herbs"
+        },
+    ],
+},
 ]
 export default categories;
