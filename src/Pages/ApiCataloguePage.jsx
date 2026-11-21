@@ -211,22 +211,20 @@ export default function ApiCataloguePage() {
             )}
           </>
         ) : (
-          <>
+          <div className="grid gap-5 lg:grid-cols-2">
             {previews.map((group) =>
               group.products.length ? (
                 <ProductSection
                   key={group.subcategory.id || group.subcategory.slug}
                   title={group.subcategory.name}
                   products={group.products}
-                  subtitle={
-                    group.products.length + " of " + group.total + " products"
-                  }
+                  preview
                   viewAllLink={"/" + parent.slug + "/" + group.subcategory.slug}
                 />
               ) : (
                 <section
                   key={group.subcategory.id || group.subcategory.slug}
-                  className="border border-stone-200 rounded-2xl p-4 my-5"
+                  className="border border-stone-200 rounded-2xl p-4"
                 >
                   <h2 className="text-lg font-semibold">
                     {group.subcategory.name}
@@ -243,7 +241,7 @@ export default function ApiCataloguePage() {
                 </section>
               ),
             )}
-          </>
+          </div>
         )}
       </main>
       <Footer />

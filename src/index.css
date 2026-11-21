@@ -39,3 +39,8 @@ main p, main dd, main h1, main h2, main h3 { overflow-wrap: anywhere; }
  .mobile-dock { box-shadow: 0 -5px 24px rgb(0 0 0 / .035); }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+@media (min-width: 1024px) {
+  .category-preview .product-rail-card { flex-basis: calc((100% - 24px) / 3); }
+  .category-preview .catalogue-card > div:first-child { aspect-ratio: 4 / 3; }
+}

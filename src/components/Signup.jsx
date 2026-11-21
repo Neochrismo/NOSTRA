@@ -1,9 +1,15 @@
+import {
+  normalizeRegistrationPhone,
+  registrationErrors,
+} from "../lib/registration";
+import { rememberVerificationEmail } from "../lib/email-verification";
 import { authRequest } from "../lib/auth-api";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 
 function Signup() {
-  const navigate = useNavigate(), location=useLocation();
+  const navigate = useNavigate(),
+    location = useLocation();
 
   const [formData, setFormData] = useState({
     accountType: "",
@@ -19,40 +25,68 @@ function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
-    setFormData({
-      ...formData,
+    e.target.setCustomValidity("");
+    setError("");
+    setFieldErrors((previous) => ({ ...previous, [name]: undefined }));
+    setFormData((previous) => ({
+      ...previous,
       [name]: type === "checkbox" ? checked : value,
-    });
+    }));
   }
 
   async function handleSignup(e) {
     e.preventDefault();
 
-    if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-
-    if (!formData.termsAgreed) {
-      setError("You must agree to the Terms & Conditions.");
-      return;
-    }
-
-    setError("");
-    if (submitting) return;
+    if (inFlight.current) return;
+    const errors = registrationErrors(formData);
+    setFieldErrors(errors);
+    setError(
+      Object.entries(errors).find(([field]) => field !== "phone")?.[1] || "",
+    );
+    if (Object.keys(errors).length) return;
+    inFlight.current = true;
     setSubmitting(true);
     try {
-      await authRequest('/register', { method: 'POST', body: {
-        name: `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim(),
-        accountType:formData.accountType, email: formData.email, password: formData.password, termsAgreed: formData.termsAgreed,
-        ...(formData.phone.trim() ? { phone: formData.phone.trim() } : {}),
-      } });
-      navigate('/verify-email', { state: { email:formData.email } });
-    } catch (error) { setError(error.message); }
-    finally { setSubmitting(false); }
+      await authRequest("/register", {
+        method: "POST",
+        body: {
+          name: `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim(),
+          accountType: formData.accountType,
+          email: formData.email.trim().toLowerCase(),
+          password: formData.password,
+          termsAgreed: formData.termsAgreed,
+          ...(formData.phone.trim()
+            ? { phone: normalizeRegistrationPhone(formData.phone) }
+            : {}),
+        },
+      });
+      rememberVerificationEmail(formData.email.trim().toLowerCase());
+      navigate("/verify-email", {
+        state: {
+          email: formData.email.trim().toLowerCase(),
+          verificationSent: true,
+          from: location.state?.from,
+        },
+      });
+    } catch (error) {
+      const phoneError = error.details?.find(
+        (detail) => detail.field === "phone",
+      );
+      if (phoneError)
+        setFieldErrors((previous) => ({
+          ...previous,
+          phone: phoneError.message,
+        }));
+      else setError(error.message);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -62,7 +96,28 @@ function Signup() {
           Create Account
         </h2>
 
-        <form onSubmit={handleSignup} className="space-y-4"><label className="block text-sm font-medium">How would you like to start?<select required name="accountType" value={formData.accountType} onChange={handleChange} className="block w-full border rounded-lg p-3 mt-2"><option value="">Choose an account use</option><option value="BUYER">Buy products</option><option value="SELLER">Sell products</option><option value="LOGISTICS">Provide logistics / delivery only</option></select><span className="block text-xs text-stone-500 mt-2">You can add other roles later. Sellers and logistics providers need admin approval before operations.</span></label>
+        <form onSubmit={handleSignup} className="space-y-4">
+          <label className="block text-sm font-medium">
+            How would you like to start?
+            <select
+              required
+              name="accountType"
+              value={formData.accountType}
+              onChange={handleChange}
+              className="block w-full border rounded-lg p-3 mt-2"
+            >
+              <option value="">Choose an account use</option>
+              <option value="BUYER">Buy products</option>
+              <option value="SELLER">Sell products</option>
+              <option value="LOGISTICS">
+                Provide logistics / delivery only
+              </option>
+            </select>
+            <span className="block text-xs text-stone-500 mt-2">
+              You can add other roles later. Sellers and logistics providers
+              need admin approval before operations.
+            </span>
+          </label>
           {/* Grid layout: 1 col on mobile, 2 cols on tablet/desktop */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <input
@@ -85,8 +140,6 @@ function Signup() {
             />
           </div>
 
-
-
           <input
             type="email"
             name="email"
@@ -100,11 +153,29 @@ function Signup() {
           <input
             type="tel"
             name="phone"
-            placeholder="Phone Number (e.g. +2348012345678)"
+            placeholder="Phone number (optional)"
+            aria-label="Phone number"
+            aria-describedby="signup-phone-help"
+            aria-invalid={Boolean(fieldErrors.phone)}
+            autoComplete="tel"
+            maxLength={30}
             value={formData.phone}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3 text-sm sm:text-base focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
           />
+
+          <p
+            id="signup-phone-help"
+            role={fieldErrors.phone ? "alert" : undefined}
+            className={
+              fieldErrors.phone
+                ? "text-sm text-red-800"
+                : "text-xs text-stone-500"
+            }
+          >
+            {fieldErrors.phone ||
+              "Include your country code, for example +2348012345678. Spaces and hyphens are accepted."}
+          </p>
 
           <input
             type={showPassword ? "text" : "password"}
@@ -139,7 +210,11 @@ function Signup() {
             Show Password
           </label>
 
-          {error && <p className="text-red-500 text-xs sm:text-sm">{error}</p>}
+          {error && (
+            <p role="alert" className="text-red-500 text-xs sm:text-sm">
+              {error}
+            </p>
+          )}
 
           <label className="flex items-start gap-2 text-xs sm:text-sm cursor-pointer text-gray-600 select-none">
             <input
@@ -150,7 +225,27 @@ function Signup() {
               required
               className="mt-0.5 h-4 w-4 shrink-0 rounded text-green-600 focus:ring-green-500"
             />
-            <span>I agree to the <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-green-800 underline">Terms and Conditions</Link>, including the terms for my chosen role, and acknowledge the <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-green-800 underline">Privacy Policy</Link>. Both open in a new tab so this form stays here.</span>
+            <span>
+              I agree to the{" "}
+              <Link
+                to="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-green-800 underline"
+              >
+                Terms and Conditions
+              </Link>
+              , including the terms for my chosen role, and acknowledge the{" "}
+              <Link
+                to="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-green-800 underline"
+              >
+                Privacy Policy
+              </Link>
+              . Both open in a new tab so this form stays here.
+            </span>
           </label>
 
           <button
@@ -165,7 +260,8 @@ function Signup() {
         <p className="text-center mt-6 text-xs sm:text-sm text-gray-600">
           Already have an account?{" "}
           <Link
-            to="/login" state={{from:location.state?.from}}
+            to="/login"
+            state={{ from: location.state?.from }}
             className="text-green-600 font-semibold hover:underline"
           >
             Login

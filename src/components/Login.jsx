@@ -1,133 +1,272 @@
-import React, { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { authRequest } from "../lib/auth-api";
+import LoginBotCheck from "./LoginBotCheck";
 
-export default function Login() {
+export function LoginForm({ initialEmail = "", verified = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-
-  const [loginData, setLoginData] = useState({
-    email: "",
+  const [credentials, setCredentials] = useState({
+    email: initialEmail || location.state?.email || "",
     password: "",
   });
-
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [humanConfirmed, setHumanConfirmed] = useState(false);
+  const [botToken, setBotToken] = useState("");
+  const [botError, setBotError] = useState("");
+  const [botCycle, setBotCycle] = useState(0);
+  const [options, setOptions] = useState(null);
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const handleBotError = useCallback((message) => setBotError(message), []);
 
-  function handleChange(e) {
-    setLoginData({
-      ...loginData,
-      [e.target.name]: e.target.value,
-    });
+  useEffect(() => {
+    const controller = new AbortController();
+    authRequest("/login-options", { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setOptions(result);
+          setBotError("");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setBotError("Could not load the login security check. Retry below.");
+      });
+    return () => controller.abort();
+  }, [optionsAttempt]);
+
+  function change(event) {
+    event.target.setCustomValidity("");
+    setCredentials((previous) => ({
+      ...previous,
+      [event.target.name]: event.target.value,
+    }));
+    setError("");
   }
 
-  async function handleLogin(e) {
-    e.preventDefault();
-
-    if (!loginData.email || !loginData.password) {
-      setError("Please fill in all fields.");
+  async function submit(event) {
+    event.preventDefault();
+    if (inFlight.current) return;
+    if (!humanConfirmed) {
+      setError("Please check I’m not a robot before signing in.");
       return;
     }
-
-    setError("");
-
-    if (submitting) return;
+    if (!options || (options.required && !botToken)) {
+      setError("Complete the security check before signing in.");
+      return;
+    }
+    inFlight.current = true;
     setSubmitting(true);
+    setError("");
     try {
-      const account=await login({ ...loginData, rememberMe });
-      const from=location.state?.from;
-      navigate(typeof from==='string'&&from.startsWith('/')&&!from.startsWith('//')&&!from.includes(':')?from:account.primaryWorkspace==='LOGISTICS'?'/logistics':account.primaryWorkspace==='SELLER'?'/seller':'/dashboard',{replace:true,state:from?{resumeBrowse:true}:undefined});
-    } catch (error) { if(error.code==='EMAIL_NOT_VERIFIED'){navigate('/verify-email',{state:{email:loginData.email}});}else setError(error.message); }
-    finally { setSubmitting(false); }
+      const account = await login({
+        email: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+        rememberMe,
+        humanConfirmed,
+        ...(botToken ? { botToken } : {}),
+      });
+      const from = location.state?.from;
+      const target =
+        typeof from === "string" &&
+        from.startsWith("/") &&
+        !from.startsWith("//") &&
+        !from.includes(":")
+          ? from
+          : account.primaryWorkspace === "LOGISTICS"
+            ? "/logistics"
+            : account.primaryWorkspace === "SELLER"
+              ? "/seller"
+              : "/dashboard";
+      navigate(target, {
+        replace: true,
+        state: from ? { resumeBrowse: true } : undefined,
+      });
+    } catch (failure) {
+      if (failure.code === "EMAIL_NOT_VERIFIED")
+        navigate("/verify-email", {
+          state: { email: credentials.email, from: location.state?.from },
+        });
+      else setError(failure.message);
+      if (failure.code?.startsWith("BOT_CHECK_")) {
+        try {
+          setOptions(await authRequest("/login-options"));
+        } catch {
+          setBotError("Could not refresh the security check. Please retry.");
+        }
+      }
+      // A security token is one-use, including when the password was wrong.
+      setBotToken("");
+      setBotCycle((value) => value + 1);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
-  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginData.email);
-  const isPasswordValid = loginData.password.length >= 1;
-  const isFormValid = isEmailValid && isPasswordValid;
-
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-5 sm:p-8">
-        <h2 className="mb-6 text-center text-2xl font-bold sm:text-3xl text-gray-900">
-          Welcome Back
-        </h2>
-
-        <p className="mb-4 text-sm"><Link className="text-green-800 underline" to="/verify-email">Verify your email or request a new link</Link></p>
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
+    <div className="w-full rounded-2xl bg-white p-5 shadow-lg sm:p-8">
+      <h2 className="mb-5 text-center text-2xl font-bold text-stone-900">
+        {verified ? "Sign in to your verified account" : "Welcome back"}
+      </h2>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block text-sm font-medium">
+          Email address
+          <input
+            required
+            type="email"
+            name="email"
+            autoComplete="email"
+            maxLength={254}
+            value={credentials.email}
+            onChange={change}
+            className="mt-2 block w-full rounded-lg border p-3"
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Password
+          <input
+            required
+            type={showPassword ? "text" : "password"}
+            name="password"
+            autoComplete="current-password"
+            maxLength={128}
+            value={credentials.password}
+            onChange={change}
+            className="mt-2 block w-full rounded-lg border p-3"
+          />
+        </label>
+        <div className="flex flex-wrap justify-between gap-3 text-sm">
+          <label className="flex items-center gap-2">
             <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="Email Address"
-              value={loginData.email}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-gray-300 p-3 text-sm sm:text-base focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
-              required
+              type="checkbox"
+              checked={showPassword}
+              onChange={(event) => setShowPassword(event.target.checked)}
             />
-          </div>
-
-          <div>
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              autoComplete="current-password"
-              placeholder="Password"
-              value={loginData.password}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-gray-300 p-3 text-sm sm:text-base focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0 text-xs sm:text-sm">
-            <label className="flex items-center gap-2 cursor-pointer text-gray-700 select-none">
-              <input
-                type="checkbox"
-                checked={showPassword}
-                onChange={() => setShowPassword(!showPassword)}
-                className="h-4 w-4 rounded text-green-600 focus:ring-green-500"
-              />
-              Show Password
-            </label>
-
-
-          </div>
-
-          <label className="flex items-center gap-2 text-xs sm:text-sm cursor-pointer text-gray-700 select-none">
+            Show password
+          </label>
+          <label className="flex items-center gap-2">
             <input
               type="checkbox"
               checked={rememberMe}
-              onChange={() => setRememberMe(!rememberMe)}
-              className="h-4 w-4 rounded text-green-600 focus:ring-green-500"
+              onChange={(event) => setRememberMe(event.target.checked)}
             />
-            Remember Me
+            Remember me
           </label>
-
-          {error && <p className="text-xs sm:text-sm text-red-500">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={!isFormValid || submitting}
-            className="w-full rounded-lg bg-green-600 py-3 font-semibold text-white transition hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-sm sm:text-base shadow-sm hover:shadow active:scale-[0.99]"
-          >
-            {submitting ? "Signing in…" : "Login"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-xs sm:text-sm text-gray-600">
-          Don't have an account?{" "}
+        </div>
+        <div className="rounded-lg border bg-stone-50 p-3">
+          <label className="flex items-center gap-3 font-medium">
+            <input
+              required
+              type="checkbox"
+              checked={humanConfirmed}
+              onChange={(event) => {
+                setHumanConfirmed(event.target.checked);
+                setBotToken("");
+                setBotError("");
+                setBotCycle((value) => value + 1);
+                setError("");
+              }}
+              className="h-5 w-5"
+            />
+            I’m not a robot
+          </label>
+          {humanConfirmed && options?.required && options.siteKey && (
+            <div className="mt-3">
+              <LoginBotCheck
+                siteKey={options.siteKey}
+                cycle={botCycle}
+                onToken={setBotToken}
+                onError={handleBotError}
+              />
+            </div>
+          )}
+          {!options && !botError && (
+            <p role="status" className="mt-2 text-xs text-stone-600">
+              Loading security check…
+            </p>
+          )}
+          {humanConfirmed && options?.required && !options.siteKey && (
+            <p role="alert" className="mt-2 text-sm text-red-800">
+              The security check is temporarily unavailable. Please try again
+              shortly.
+            </p>
+          )}
+          {botError && (
+            <p role="alert" className="mt-2 text-sm text-red-800">
+              {botError}
+            </p>
+          )}
+          {botError && (
+            <button
+              type="button"
+              className="mt-2 text-sm text-green-800 underline"
+              onClick={() => {
+                setBotError("");
+                setBotToken("");
+                setBotCycle((value) => value + 1);
+                if (!options) setOptionsAttempt((value) => value + 1);
+              }}
+            >
+              Retry security check
+            </button>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={
+            submitting ||
+            !humanConfirmed ||
+            !options ||
+            (options.required && !botToken)
+          }
+          className="w-full rounded-lg bg-green-800 py-3 font-semibold text-white disabled:opacity-50"
+        >
+          {submitting ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+      {!verified && (
+        <p className="mt-5 text-sm">
           <Link
-            to="/signup" state={{from:location.state?.from}}
-            className="font-semibold text-green-600 hover:underline"
+            to="/verify-email"
+            state={{ email: credentials.email }}
+            className="text-green-800 underline"
           >
-            Sign Up
+            Enter your email verification code
           </Link>
         </p>
-      </div>
+      )}
+      <p className="mt-5 text-sm text-stone-600">
+        Need an account?{" "}
+        <Link
+          to="/signup"
+          state={{ from: location.state?.from }}
+          className="text-green-800 underline"
+        >
+          Sign up
+        </Link>
+      </p>
     </div>
+  );
+}
+
+export default function Login() {
+  return (
+    <main className="flex min-h-[75vh] items-center justify-center bg-stone-50 px-4 py-8">
+      <div className="w-full max-w-md">
+        <LoginForm />
+      </div>
+    </main>
   );
 }

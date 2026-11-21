@@ -26,6 +26,7 @@ export async function authRequest(path, { body, method = "GET", signal } = {}) {
     );
     error.status = response.status;
     error.code = payload.error?.code;
+    error.details = payload.error?.details || [];
     throw error;
   }
   return payload?.data;

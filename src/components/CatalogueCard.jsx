@@ -34,8 +34,8 @@ export default function CatalogueCard({ product }) {
             className="h-full w-full object-cover"
           />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5">
-          <h3 className="line-clamp-2 min-h-[2.5em] text-[13px] font-semibold capitalize leading-[1.25] text-stone-800 group-hover:text-green-800 sm:text-sm">
+        <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5 lg:p-3">
+          <h3 className="line-clamp-2 min-h-[2.5em] text-[13px] font-semibold capitalize leading-[1.25] text-stone-800 group-hover:text-green-800 sm:text-sm lg:text-base">
             {product.name}
           </h3>
           <p className="mt-1 truncate text-[10px] leading-4 text-stone-500 sm:text-[11px]">
