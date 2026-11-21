@@ -186,7 +186,9 @@ test("failed email button request is retryable without refreshing the page", asy
       );
     };
     const token = "b".repeat(64);
-    await assert.rejects(verifyEmailButton(token), /offline/);
+    await assert.rejects(verifyEmailButton(token), {
+      code: "SERVICE_UNAVAILABLE",
+    });
     assert.equal(
       (await verifyEmailButton(token)).email,
       "test@example.invalid",

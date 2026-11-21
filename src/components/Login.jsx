@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { loadLoginOptions } from "../lib/login-options.js";
 import LoginBotCheck from "./LoginBotCheck";
+import { waitForService } from "../lib/service-request.js";
 
 export function LoginForm({ initialEmail = "", verified = false }) {
   const navigate = useNavigate();
@@ -24,9 +25,19 @@ export function LoginForm({ initialEmail = "", verified = false }) {
   const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const inFlight = useRef(false);
+  const connectionRequest = useRef(null);
   const handleBotError = useCallback((message) => setBotError(message), []);
   const needsChallenge = serverRequiresChallenge || options?.required === true;
+
+  useEffect(() => () => connectionRequest.current?.abort(), []);
+
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = setTimeout(() => setConnecting(true), 4000);
+    return () => clearTimeout(timer);
+  }, [submitting]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,8 +82,14 @@ export function LoginForm({ initialEmail = "", verified = false }) {
     }
     inFlight.current = true;
     setSubmitting(true);
+    setConnecting(false);
     setError("");
+    const controller = new AbortController();
+    connectionRequest.current = controller;
     try {
+      // Wake the service with a safe read before sending the one-use login.
+      await waitForService({ signal: controller.signal });
+      if (controller.signal.aborted) return;
       const account = await login({
         email: credentials.email.trim().toLowerCase(),
         password: credentials.password,
@@ -97,6 +114,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
         state: from ? { resumeBrowse: true } : undefined,
       });
     } catch (failure) {
+      if (controller.signal.aborted) return;
       if (failure.code === "EMAIL_NOT_VERIFIED")
         navigate("/verify-email", {
           state: { email: credentials.email, from: location.state?.from },
@@ -117,8 +135,10 @@ export function LoginForm({ initialEmail = "", verified = false }) {
       setBotToken("");
       setBotCycle((value) => value + 1);
     } finally {
+      connectionRequest.current = null;
       inFlight.current = false;
       setSubmitting(false);
+      setConnecting(false);
     }
   }
 
@@ -249,6 +269,12 @@ export function LoginForm({ initialEmail = "", verified = false }) {
             </button>
           )}
         </div>
+        {submitting && connecting && (
+          <p role="status" className="text-sm text-stone-600">
+            Connecting to the service… This can take about a minute after a
+            quiet period. Your details are kept; please keep this page open.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-red-800">
             {error}
