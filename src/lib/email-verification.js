@@ -7,6 +7,9 @@ export function verifyEmailButton(token, retry = false) {
   const promise = authRequest("/verify-email", {
     method: "POST",
     body: { token },
+  }).catch((error) => {
+    if (currentRequest?.promise === promise) currentRequest = undefined;
+    throw error;
   });
   currentRequest = { token, promise };
   return promise;
