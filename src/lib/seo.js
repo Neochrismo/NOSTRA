@@ -1,6 +1,6 @@
 export const DEFAULT_SITE_URL = "https://abarovia.com";
 export const DEFAULT_DESCRIPTION =
-  "Explore agricultural products, compare seller offers and connect with producers on ABARO.";
+  "Explore agricultural products, compare seller offers and connect with producers on ABAROVIA.";
 export function siteOrigin(value = DEFAULT_SITE_URL) {
   const url = new URL(value);
   if (
@@ -35,7 +35,7 @@ export function pageMetadata(
     url = "/",
     noindex = false,
     type = "website",
-    imageAlt = "ABARO agricultural marketplace",
+    imageAlt = "ABAROVIA agricultural marketplace",
     imageType,
   } = {},
   site = DEFAULT_SITE_URL,
@@ -67,7 +67,9 @@ export function pageMetadata(
     imageType: mime,
     imageWidth: defaultImage ? 1200 : undefined,
     imageHeight: defaultImage ? 630 : undefined,
-    title: title ? `${title} | ABARO` : "ABARO | Agricultural Marketplace",
+    title: title
+      ? `${title} | ABAROVIA`
+      : "ABAROVIA | Agricultural Marketplace",
     description: (description || DEFAULT_DESCRIPTION)
       .replace(/\s+/g, " ")
       .trim()
@@ -101,7 +103,7 @@ export function renderMeta(meta, structuredData) {
 <meta data-rh="true" name="description" content="${attr(meta.description)}">
 <meta data-rh="true" name="robots" content="${meta.robots}">
 <link data-rh="true" rel="canonical" href="${attr(meta.url)}">
-<meta data-rh="true" property="og:site_name" content="ABARO">
+<meta data-rh="true" property="og:site_name" content="ABAROVIA">
 <meta data-rh="true" property="og:type" content="${attr(meta.type)}">
 <meta data-rh="true" property="og:title" content="${attr(meta.title)}">
 <meta data-rh="true" property="og:description" content="${attr(meta.description)}">

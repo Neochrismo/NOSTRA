@@ -90,11 +90,11 @@ export async function generateSeo({
     "</ul>";
   function shell(title, content) {
     return (
-      '<header><a href="/">ABARO</a></header><main><h1>' +
+      '<header><a href="/">ABAROVIA</a></header><main><h1>' +
       e(title) +
       "</h1>" +
       content +
-      '</main><footer><a href="/">Explore ABARO</a></footer>'
+      '</main><footer><a href="/">Explore ABAROVIA</a></footer>'
     );
   }
   async function save(path, props, content, structuredData) {
@@ -131,7 +131,7 @@ export async function generateSeo({
     "/",
     { title: "Agricultural Marketplace", description: DEFAULT_DESCRIPTION },
     shell(
-      "Agricultural products on ABARO",
+      "Agricultural products on ABAROVIA",
       "<p>" +
         e(DEFAULT_DESCRIPTION) +
         "</p>" +
@@ -143,13 +143,13 @@ export async function generateSeo({
         {
           "@type": "Organization",
           "@id": site + "/#organization",
-          name: "ABARO",
+          name: "ABAROVIA",
           url: site,
           logo: site + "/favicon.svg",
         },
         {
           "@type": "WebSite",
-          name: "ABARO",
+          name: "ABAROVIA",
           url: site,
           publisher: { "@id": site + "/#organization" },
         },
@@ -167,7 +167,7 @@ export async function generateSeo({
         description:
           "Explore " +
           cat.name.toLowerCase() +
-          " on ABARO. Browse agricultural products and compare available seller offers.",
+          " on ABAROVIA. Browse agricultural products and compare available seller offers.",
       },
       shell(
         cat.name,
@@ -206,7 +206,7 @@ export async function generateSeo({
           description:
             "Explore " +
             sub.name.toLowerCase() +
-            " on ABARO. Browse agricultural products and compare available seller offers.",
+            " on ABAROVIA. Browse agricultural products and compare available seller offers.",
         },
         shell(
           sub.name,
@@ -313,11 +313,11 @@ export async function generateSeo({
       {
         title: "Your account",
         description:
-          "Sign in to manage your ABARO account, orders and activity.",
+          "Sign in to manage your ABAROVIA account, orders and activity.",
         noindex: true,
       },
       shell(
-        "Your ABARO account",
+        "Your ABAROVIA account",
         "<p>This page is private. Sign in to continue.</p>",
       ),
     );

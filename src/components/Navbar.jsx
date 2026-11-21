@@ -503,7 +503,7 @@ export default function Navbar() {
               className="flex shrink-0 items-center gap-1.5 text-2xl font-extrabold tracking-tight text-green-800"
             >
               <Icon name="leaf" className="h-7 w-7" />
-              ABARO
+              ABAROVIA
               <span className="sr-only">home</span>
             </Link>
 

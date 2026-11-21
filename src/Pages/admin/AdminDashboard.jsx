@@ -120,7 +120,7 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-[#f6f5f0] text-stone-800">
       <header className="bg-green-950 text-white px-5 sm:px-8 py-5 flex flex-wrap justify-between items-center gap-4">
         <Link to="/admin" className="text-xl font-bold tracking-wide">
-          ABARO{" "}
+          ABAROVIA{" "}
           <span className="text-xs font-medium text-green-200 ml-2">ADMIN</span>
         </Link>
         <div className="flex flex-wrap gap-2 items-center text-sm">

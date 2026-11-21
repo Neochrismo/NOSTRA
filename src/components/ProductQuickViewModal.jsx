@@ -1,91 +1,98 @@
-import React, { useState } from "react";
-import { useCart } from "../context/CartContext";
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 
-function ProductQuickViewModal({ product, onClose }) {
-  const { addToCart } = useCart();
-  const [quantity, setQuantity] = useState(1);
+export default function ProductQuickViewModal({ product, onClose }) {
+  const dialog = useRef(null);
+  const titleId = useId();
 
-  if (!product) return null;
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    const element = dialog.current;
+    element.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      element.close();
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, []);
 
-  const handleAddToCart = () => {
-    // Add product using selected quantity
-    void addToCart({ ...product, selectedQuantity: quantity }).then(onClose).catch(() => {});
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-      {/* Modal Container */}
-      <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 overflow-hidden flex flex-col md:flex-row gap-6">
-        {/* Close Button */}
+  return createPortal(
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < box.left ||
+          event.clientX > box.right ||
+          event.clientY < box.top ||
+          event.clientY > box.bottom
+        )
+          onClose();
+      }}
+      className="m-auto max-h-[85vh] w-[min(44rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-black/60"
+    >
+      <div className="relative grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
         <button
+          type="button"
+          aria-label="Close quick view"
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 font-bold text-xl p-1 rounded-full hover:bg-gray-100 transition z-10"
+          className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border bg-white text-xl text-stone-800"
         >
-          ✕
+          ×
         </button>
-
-        {/* Product Image */}
-        <div className="w-full md:w-1/2 flex items-center justify-center bg-gray-50 rounded-xl p-2">
-          <img
-            src={product.image || "/placeholder.jpg"}
-            alt={product.name}
-            className="w-full h-64 object-cover rounded-lg"
-          />
-        </div>
-
-        {/* Product Details */}
-        <div className="w-full md:w-1/2 flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-semibold text-green-700 uppercase tracking-wide bg-green-50 px-2 py-1 rounded">
-              {product.category || "General"}
-            </span>
-            <h2 className="text-2xl font-bold text-gray-900 mt-2 capitalize">
-              {product.name}
-            </h2>
-            <p className="text-xl font-bold text-green-700 mt-1">
-              ₦{(product.price || 0).toLocaleString()}
-              {product.unit && (
-                <span className="text-xs text-gray-500 font-normal"> / {product.unit}</span>
-              )}
+        <img
+          src={product.image || "/catalogue-placeholder.svg"}
+          alt={product.name}
+          className="aspect-square w-full rounded-xl bg-stone-50 object-cover"
+          onError={(event) => {
+            if (
+              event.currentTarget.getAttribute("src") !==
+              "/catalogue-placeholder.svg"
+            )
+              event.currentTarget.src = "/catalogue-placeholder.svg";
+          }}
+        />
+        <div className="flex min-w-0 flex-col items-start justify-center pr-5">
+          <p className="text-xs text-green-800">
+            {[product.category, product.subCategory]
+              .filter(Boolean)
+              .join(" / ")}
+          </p>
+          <h2
+            id={titleId}
+            className="mt-2 text-2xl font-bold capitalize text-stone-900"
+          >
+            {product.name}
+          </h2>
+          {product.description && (
+            <p className="mt-3 line-clamp-6 text-sm leading-relaxed text-stone-600">
+              {product.description}
             </p>
-            <p className="text-gray-600 text-sm mt-3 line-clamp-3">
-              {product.description ||
-                "High quality product sourced directly from verified suppliers. Fresh, natural, and carefully packaged."}
-            </p>
-          </div>
-
-          {/* Quantity Selector & Add to Cart */}
-          <div className="mt-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-gray-700">Quantity:</span>
-              <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 font-bold text-gray-700 transition"
-                >
-                  -
-                </button>
-                <span className="px-4 py-1 text-sm font-semibold">{quantity}</span>
-                <button
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 font-bold text-gray-700 transition"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <button
-              onClick={handleAddToCart}
-              className="w-full bg-green-700 text-white font-bold py-3 rounded-lg hover:bg-green-800 transition shadow-sm cursor-pointer"
-            >
-              Add {quantity} to Cart • ₦{((product.price || 0) * quantity).toLocaleString()}
-            </button>
-          </div>
+          )}
+          <p className="mt-4 text-sm text-stone-600">
+            Open the product to compare available seller offers, prices and
+            delivery options.
+          </p>
+          <Link
+            to={`/products/${product.slug || product.id}`}
+            state={{ fromBrowse: true }}
+            onClick={onClose}
+            className="mt-5 rounded-lg bg-green-800 px-4 py-3 text-sm font-semibold text-white hover:bg-green-900"
+          >
+            View product and sellers
+          </Link>
         </div>
       </div>
-    </div>
+    </dialog>,
+    document.body,
   );
 }
-
-export default ProductQuickViewModal;

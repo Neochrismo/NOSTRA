@@ -1,165 +1,200 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useCatalogue } from "../context/catalogue-context";
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { heroProducts } from "../lib/hero-products";
 
-const ACCESS_KEY = 'GbbmBW3YZQRpr3y6IiQYQr4TmlV1i1axiEtq4pNWrkY';
-const QUERIES = ['tomato', 'yam', 'pepper'];
-
-let cachedHeroImages=[],heroImagesRequest;
-
-function HeroSection() {
-  const { categories } = useCatalogue();
-  const [images, setImages] = useState(()=>cachedHeroImages);
-  const [currentIndex, setCurrentIndex] = useState(0);
+export default function HeroSection() {
+  const { categories, products } = useCatalogue();
+  const slides = useMemo(() => heroProducts(products), [products]);
+  const [position, setPosition] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [activeCategory, setActiveCategory] = useState(null);
+  const current = slides.length ? position % slides.length : 0;
+  const product = slides[current];
 
   useEffect(() => {
-    let active=true;
-    if(cachedHeroImages.length)return;
-    if(!heroImagesRequest)heroImagesRequest=(async()=>{
-      const requests = QUERIES.map((query) =>
-          fetch(
-            `https://api.unsplash.com/search/photos?query=${query}&per_page=1`,
-            { headers: { Authorization: `Client-ID ${ACCESS_KEY}` } }
-          ).then((res) => res.json())
-        );
-        const results = await Promise.all(requests);
+    if (
+      slides.length < 2 ||
+      paused ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const timer = window.setInterval(
+      () => setPosition((value) => value + 1),
+      5000,
+    );
+    return () => window.clearInterval(timer);
+  }, [slides.length, paused]);
 
-      cachedHeroImages=results.map(data=>data.results?.[0]).filter(Boolean);
-      return cachedHeroImages;
-    })().finally(()=>{heroImagesRequest=null;});
-    heroImagesRequest.then(data=>{if(active)setImages(data);}).catch(()=>{/* The reserved banner space stays stable while offline. */});
-    return()=>{active=false;};
-  }, []);
-
-  useEffect(() => {
-    if (images.length === 0) return;
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % images.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [images]);
+  function move(direction) {
+    setPosition(
+      (value) =>
+        ((value % slides.length) + direction + slides.length) % slides.length,
+    );
+  }
 
   return (
-    <div className="w-full max-w-7xl mx-auto my-2 sm:my-4 px-2 sm:px-4">
-      <div className="flex flex-col lg:flex-row w-full rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
-        {/* LEFT SIDE — Categories (Desktop Only - Hidden on Mobile) */}
-        <div
-          className="hidden lg:block lg:w-1/4 relative p-4 bg-white z-20 border-r border-gray-100"
+    <section
+      aria-label="Explore products"
+      className="mx-auto my-2 w-full max-w-7xl px-2 sm:my-4 sm:px-4"
+    >
+      <div className="flex w-full flex-col rounded-xl border border-gray-200 bg-white shadow-sm lg:flex-row">
+        <nav
+          aria-label="Product categories"
+          className="relative z-20 hidden rounded-l-xl border-r border-gray-100 bg-white p-4 lg:block lg:w-1/4"
           onMouseLeave={() => setActiveCategory(null)}
         >
-          <h3 className="font-bold text-base mb-3 text-gray-800 border-b pb-2">
+          <h2 className="mb-3 border-b pb-2 text-base font-bold text-gray-800">
             Categories
-          </h3>
-
+          </h2>
           <ul className="flex flex-col gap-1.5">
-            {categories.map((cat) => (
+            {categories.map((category) => (
               <li
-                key={cat.slug}
-                onMouseEnter={() => setActiveCategory(cat)}
-                className="relative group"
+                key={category.slug}
+                onMouseEnter={() => setActiveCategory(category)}
               >
                 <Link
-                  to={`/category/${cat.slug}`}
-                  className={`flex justify-between items-center text-xs xl:text-sm py-1.5 px-2 rounded transition-colors ${
-                    activeCategory?.slug === cat.slug
-                      ? 'bg-green-50 text-green-700 font-semibold'
-                      : 'text-gray-700 hover:text-green-600 hover:bg-gray-50'
-                  }`}
+                  to={`/${category.slug}`}
+                  onFocus={() => setActiveCategory(category)}
+                  className="flex items-center justify-between rounded px-2 py-1.5 text-xs text-gray-700 hover:bg-green-50 hover:text-green-700 xl:text-sm"
                 >
-                  <span>{cat.name}</span>
-                  <span className="text-xs text-gray-400 group-hover:text-green-600">
-                    &rsaquo;
-                  </span>
+                  {category.name}
+                  <span aria-hidden="true">›</span>
                 </Link>
               </li>
             ))}
           </ul>
-
-          {/* Subcategories Flyout Menu */}
           {activeCategory && (
-            <div className="absolute top-0 left-full w-60 bg-white shadow-xl border border-gray-200 rounded-r-xl p-4 min-h-full z-30">
-              <div className="mb-3 border-b pb-2">
-                <Link
-                  to={`/category/${activeCategory.slug}`}
-                  className="font-bold text-green-700 hover:underline text-xs xl:text-sm block"
-                >
-                  All {activeCategory.name} &rarr;
-                </Link>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                {(activeCategory.subCategory || []).map((sub) => (
+            <div className="absolute left-full top-0 z-30 min-h-full w-60 rounded-r-xl border border-gray-200 bg-white p-4 shadow-xl">
+              <Link
+                to={`/${activeCategory.slug}`}
+                className="mb-3 block border-b pb-2 text-sm font-bold text-green-800"
+              >
+                All {activeCategory.name} →
+              </Link>
+              <div className="flex flex-col gap-2">
+                {(activeCategory.subCategory || []).map((subcategory) => (
                   <Link
-                    key={sub.slug}
-                    to={`/category/${activeCategory.slug}/${sub.slug}`}
-                    className="text-xs text-gray-600 hover:text-green-600 hover:underline py-1"
+                    key={subcategory.slug}
+                    to={`/${activeCategory.slug}/${subcategory.slug}`}
+                    className="py-1 text-sm text-gray-700 hover:text-green-800 hover:underline"
                   >
-                    {sub.name}
+                    {subcategory.name}
                   </Link>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </nav>
 
-        {/* CENTER — Image Carousel (Full width on Mobile) */}
-        <div className="w-full lg:w-2/4 relative aspect-[16/9] sm:h-[320px] lg:h-[360px] bg-gray-100 flex flex-col justify-between overflow-hidden">
-          {images.length > 0 ? (
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Featured catalogue products"
+          className="relative aspect-video w-full overflow-hidden bg-green-50 sm:h-80 lg:h-90 lg:w-2/4"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocusCapture={() => setPaused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setPaused(false);
+          }}
+        >
+          {product ? (
             <>
-              <div className="relative w-full h-full">
+              <Link
+                to={`/products/${product.slug}`}
+                state={{ fromBrowse: true }}
+                className="absolute inset-0 block"
+                aria-label={`Explore ${product.name}`}
+              >
                 <img
-                  src={`${images[currentIndex]?.urls?.raw}&w=800&h=600&fit=crop`}
-                  alt={images[currentIndex]?.alt_description || 'Hero Image'}
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+                  key={product.image}
+                  src={product.image}
+                  alt={product.name}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = "/catalogue-placeholder.svg";
+                  }}
                 />
-              </div>
-              <p className="absolute bottom-0 inset-x-0 text-[10px] sm:text-[11px] py-1 text-center bg-black/40 text-white backdrop-blur-xs">
-                Photo by{' '}
-                <a
-                  href={images[currentIndex]?.user?.links?.html}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-green-300"
-                >
-                  {images[currentIndex]?.user?.name}
-                </a>{' '}
-                on{' '}
-                <a
-                  href="https://unsplash.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-green-300"
-                >
-                  Unsplash
-                </a>
-              </p>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-9 pt-12 text-white">
+                  <p className="text-lg font-bold sm:text-2xl">
+                    {product.name}
+                  </p>
+                  <p className="mt-1 text-sm">
+                    Explore products and seller offers
+                  </p>
+                </div>
+              </Link>
+              {slides.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous product"
+                    onClick={() => move(-1)}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 px-3 py-1 text-2xl text-white"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next product"
+                    onClick={() => move(1)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 px-3 py-1 text-2xl text-white"
+                  >
+                    ›
+                  </button>
+                  <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
+                    {slides.map((slide, index) => (
+                      <button
+                        key={slide.slug}
+                        type="button"
+                        aria-label={`Show ${slide.name}`}
+                        aria-current={index === current ? "true" : undefined}
+                        onClick={() => setPosition(index)}
+                        className={`h-2.5 w-2.5 rounded-full border border-white ${index === current ? "bg-white" : "bg-black/30"}`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-400 text-xs sm:text-sm">
-              Loading hero banner...
-            </div>
+            <Link
+              to="/search"
+              className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-green-950"
+            >
+              <img
+                src="/catalogue-placeholder.svg"
+                alt=""
+                className="h-24 w-24 object-contain"
+              />
+              <p className="text-xl font-bold">Explore the marketplace</p>
+              <p className="text-sm">
+                Browse agricultural products and seller offers
+              </p>
+            </Link>
           )}
         </div>
 
-        {/* RIGHT SIDE — Action Links (Desktop Only - Hidden on Mobile) */}
-        <div className="hidden lg:flex w-full lg:w-1/4 p-3 sm:p-4 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex-row lg:flex-col justify-center gap-3">
+        <div className="hidden w-full flex-col justify-center gap-3 rounded-r-xl border-l border-gray-100 bg-white p-4 lg:flex lg:w-1/4">
           <Link
             to="/sell"
-            className="flex-1 lg:flex-none bg-green-600 hover:bg-green-700 text-white font-medium text-center py-2.5 rounded-lg transition-colors shadow-xs text-xs sm:text-sm"
+            className="rounded-lg bg-green-700 py-2.5 text-center text-sm font-medium text-white hover:bg-green-800"
           >
-            Sell Products
+            Sell products
           </Link>
           <Link
             to="/orders"
-            className="flex-1 lg:flex-none border border-green-600 text-green-600 hover:bg-green-50 font-medium text-center py-2.5 rounded-lg transition-colors text-xs sm:text-sm"
+            className="rounded-lg border border-green-700 py-2.5 text-center text-sm font-medium text-green-800 hover:bg-green-50"
           >
-            Track Orders
+            Track orders
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default HeroSection;

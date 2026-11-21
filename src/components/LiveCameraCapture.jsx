@@ -1,10 +1,4 @@
-
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createDraftId } from "../lib/draft-id";
 import { saveCapture, protectStorage } from "../lib/camera-store";
@@ -47,11 +41,11 @@ function stopStream(stream) {
 function getSupportedMimeType() {
   if (typeof MediaRecorder === "undefined") return null;
 
-  return [
-    "video/webm;codecs=vp8",
-    "video/webm",
-    "video/mp4",
-  ].find((type) => MediaRecorder.isTypeSupported(type)) || null;
+  return (
+    ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    ) || null
+  );
 }
 
 function CapturePreview({ capture }) {
@@ -75,8 +69,8 @@ function CapturePreview({ capture }) {
   if (!hasBlob && capture.status !== "READY") {
     return (
       <p className="p-3 text-sm text-stone-600">
-        Incomplete upload. Resume on the device holding its
-        capture, or remove it.
+        Incomplete upload. Resume on the device holding its capture, or remove
+        it.
       </p>
     );
   }
@@ -154,7 +148,7 @@ export default function LiveCameraCapture({
     () =>
       typeof window !== "undefined" &&
       window.isSecureContext &&
-      Boolean(navigator.mediaDevices?.getUserMedia)
+      Boolean(navigator.mediaDevices?.getUserMedia),
   );
 
   // Synchronize the latest draft and callbacks after rendering.
@@ -248,10 +242,7 @@ export default function LiveCameraCapture({
       }
     }
 
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       mountedRef.current = false;
@@ -259,10 +250,7 @@ export default function LiveCameraCapture({
 
       clearRecordingTimer();
 
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
 
       const currentRecorder = recorderRef.current;
 
@@ -306,9 +294,7 @@ export default function LiveCameraCapture({
 
     try {
       acquiredStream =
-        await navigator.mediaDevices.getUserMedia(
-          CAMERA_CONSTRAINTS
-        );
+        await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
 
       if (
         !mountedRef.current ||
@@ -348,10 +334,7 @@ export default function LiveCameraCapture({
         streamRef.current = null;
       }
 
-      if (
-        mountedRef.current &&
-        requestId === requestIdRef.current
-      ) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
         releaseCamera();
         setError(getErrorMessage(cameraError));
       }
@@ -378,9 +361,7 @@ export default function LiveCameraCapture({
     }
 
     if (blob.size > MAX_FILE_SIZE) {
-      throw new Error(
-        "The capture exceeds 25 MB. Record a shorter video."
-      );
+      throw new Error("The capture exceeds 25 MB. Record a shorter video.");
     }
 
     const capture = {
@@ -425,27 +406,22 @@ export default function LiveCameraCapture({
       const preview = videoRef.current;
 
       if (
-        !currentStream?.getVideoTracks().some(
-          (track) => track.readyState === "live"
-        )
+        !currentStream
+          ?.getVideoTracks()
+          .some((track) => track.readyState === "live")
       ) {
-        throw new Error(
-          "The camera disconnected. Open it again."
-        );
+        throw new Error("The camera disconnected. Open it again.");
       }
 
       if (!preview?.videoWidth || !preview?.videoHeight) {
-        throw new Error(
-          "Wait for the camera preview before taking a photo."
-        );
+        throw new Error("Wait for the camera preview before taking a photo.");
       }
 
       const canvas = document.createElement("canvas");
 
       const scale = Math.min(
         1,
-        1600 /
-          Math.max(preview.videoWidth, preview.videoHeight)
+        1600 / Math.max(preview.videoWidth, preview.videoHeight),
       );
 
       canvas.width = Math.round(preview.videoWidth * scale);
@@ -454,38 +430,25 @@ export default function LiveCameraCapture({
       const context = canvas.getContext("2d");
 
       if (!context) {
-        throw new Error(
-          "This browser could not prepare the photo."
-        );
+        throw new Error("This browser could not prepare the photo.");
       }
 
-      context.drawImage(
-        preview,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
+      context.drawImage(preview, 0, 0, canvas.width, canvas.height);
 
       const capturedAt = new Date().toISOString();
       const barHeight = Math.min(40, canvas.height);
 
       context.fillStyle = "rgba(0, 0, 0, 0.65)";
-      context.fillRect(
-        0,
-        canvas.height - barHeight,
-        canvas.width,
-        barHeight
-      );
+      context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
       context.fillStyle = "#ffffff";
       context.font = "16px sans-serif";
 
       context.fillText(
-        `ABARO camera · ${capturedAt}`,
+        `ABAROVIA camera · ${capturedAt}`,
         10,
         canvas.height - 12,
-        Math.max(1, canvas.width - 20)
+        Math.max(1, canvas.width - 20),
       );
 
       const blob = await new Promise((resolve, reject) => {
@@ -495,7 +458,7 @@ export default function LiveCameraCapture({
             else reject(new Error("Unable to create the photo."));
           },
           "image/jpeg",
-          0.85
+          0.85,
         );
       });
 
@@ -509,9 +472,7 @@ export default function LiveCameraCapture({
       });
     } catch (captureError) {
       if (mountedRef.current) {
-        setError(
-          `Capture was not saved: ${getErrorMessage(captureError)}`
-        );
+        setError(`Capture was not saved: ${getErrorMessage(captureError)}`);
       }
     } finally {
       captureLockRef.current = false;
@@ -544,21 +505,17 @@ export default function LiveCameraCapture({
       const currentStream = streamRef.current;
 
       if (
-        !currentStream?.getVideoTracks().some(
-          (track) => track.readyState === "live"
-        )
+        !currentStream
+          ?.getVideoTracks()
+          .some((track) => track.readyState === "live")
       ) {
-        throw new Error(
-          "The camera disconnected. Open it again."
-        );
+        throw new Error("The camera disconnected. Open it again.");
       }
 
       const mimeType = getSupportedMimeType();
 
       if (!mimeType) {
-        throw new Error(
-          "This browser does not support WebM or MP4 recording."
-        );
+        throw new Error("This browser does not support WebM or MP4 recording.");
       }
 
       const draftSnapshot = draftRef.current;
@@ -589,9 +546,7 @@ export default function LiveCameraCapture({
         recordingFailed = true;
 
         if (mountedRef.current) {
-          setError(
-            "Video recording failed. Please retake this clip."
-          );
+          setError("Video recording failed. Please retake this clip.");
         }
 
         if (instance.state === "recording") {
@@ -612,17 +567,12 @@ export default function LiveCameraCapture({
 
         try {
           if (recordingFailed) {
-            throw new Error(
-              "The recording could not be completed."
-            );
+            throw new Error("The recording could not be completed.");
           }
 
           const durationSeconds = Math.min(
             30,
-            Math.max(
-              1,
-              Math.ceil((Date.now() - startedAt) / 1000)
-            )
+            Math.max(1, Math.ceil((Date.now() - startedAt) / 1000)),
           );
 
           const blob = new Blob(chunks, {
@@ -640,9 +590,7 @@ export default function LiveCameraCapture({
           });
         } catch (recordError) {
           if (mountedRef.current) {
-            setError(
-              `Video was not saved: ${getErrorMessage(recordError)}`
-            );
+            setError(`Video was not saved: ${getErrorMessage(recordError)}`);
           }
         } finally {
           if (recorderRef.current === instance) {
@@ -690,17 +638,15 @@ export default function LiveCameraCapture({
 
   const completed = captures.filter(
     (capture) =>
-      capture &&
-      (capture.blob instanceof Blob ||
-        capture.status === "READY")
+      capture && (capture.blob instanceof Blob || capture.status === "READY"),
   );
 
   const photos = completed.filter(
-    (capture) => capture.mediaType === "IMAGE"
+    (capture) => capture.mediaType === "IMAGE",
   ).length;
 
   const videos = completed.filter(
-    (capture) => capture.mediaType === "SHORT_VIDEO"
+    (capture) => capture.mediaType === "SHORT_VIDEO",
   ).length;
 
   const atLimit = captures.length >= MAX_CAPTURES;
@@ -708,37 +654,28 @@ export default function LiveCameraCapture({
 
   return (
     <section className="space-y-4 rounded-xl border p-4">
-      <h3 className="text-lg font-bold">
-        Live product photos and videos
-      </h3>
+      <h3 className="text-lg font-bold">Live product photos and videos</h3>
 
       <p className="text-sm">
-        At least four captures: one photo, one video, and
-        two more of either. Up to 12 captures; videos stop
-        after 30 seconds.
+        At least four captures: one photo, one video, and two more of either. Up
+        to 12 captures; videos stop after 30 seconds.
       </p>
 
       <p role="status" className="text-sm font-medium">
-        {completed.length} / 4 minimum · {photos} photos ·{" "}
-        {videos} videos
+        {completed.length} / 4 minimum · {photos} photos · {videos} videos
       </p>
 
       <p className="text-sm text-gray-600">
-        Completed captures are saved on this device.
-        Use Save draft &amp; captures or Publish to queue
-        them. Queued uploads resume when this page is
-        connected. Keep this browser&apos;s site data because
-        clearing it removes unsent captures.
+        Completed captures are saved on this device. Use Save draft &amp;
+        captures or Publish to queue them. Queued uploads resume when this page
+        is connected. Keep this browser&apos;s site data because clearing it
+        removes unsent captures.
       </p>
 
       {!secureCamera && (
-        <p
-          role="status"
-          className="rounded-lg bg-amber-50 p-3 text-amber-900"
-        >
-          Live camera capture requires HTTPS or localhost
-          and a browser with camera support. You can still
-          edit your listing details.
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">
+          Live camera capture requires HTTPS or localhost and a browser with
+          camera support. You can still edit your listing details.
         </p>
       )}
 
@@ -766,18 +703,11 @@ export default function LiveCameraCapture({
         {!cameraOn ? (
           <button
             type="button"
-            disabled={
-              !secureCamera ||
-              disabled ||
-              busy ||
-              atLimit
-            }
+            disabled={!secureCamera || disabled || busy || atLimit}
             onClick={startCamera}
             className="rounded-lg bg-green-700 px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {starting
-              ? "Opening camera…"
-              : "Open live camera"}
+            {starting ? "Opening camera…" : "Open live camera"}
           </button>
         ) : (
           <>
@@ -835,28 +765,21 @@ export default function LiveCameraCapture({
 
       {atLimit && (
         <p className="text-sm text-amber-800">
-          Maximum of 12 captures reached. Remove an
-          existing capture to add another.
+          Maximum of 12 captures reached. Remove an existing capture to add
+          another.
         </p>
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {captures.map((capture) => (
-          <article
-            key={capture.id}
-            className="min-w-0 rounded-lg border p-2"
-          >
+          <article key={capture.id} className="min-w-0 rounded-lg border p-2">
             <CapturePreview capture={capture} />
 
             <p className="mt-2 text-xs text-stone-600">
               Captured{" "}
               {capture.capturedAt &&
-              !Number.isNaN(
-                new Date(capture.capturedAt).getTime()
-              )
-                ? new Date(
-                    capture.capturedAt
-                  ).toLocaleString()
+              !Number.isNaN(new Date(capture.capturedAt).getTime())
+                ? new Date(capture.capturedAt).toLocaleString()
                 : "Unknown date"}
             </p>
 
@@ -870,15 +793,8 @@ export default function LiveCameraCapture({
 
             <button
               type="button"
-              disabled={
-                disabled ||
-                recording ||
-                saving ||
-                starting
-              }
-              onClick={() =>
-                callbacksRef.current.onRemove?.(capture)
-              }
+              disabled={disabled || recording || saving || starting}
+              onClick={() => callbacksRef.current.onRemove?.(capture)}
               className="mt-2 text-sm text-red-700 underline disabled:opacity-50"
             >
               Remove capture

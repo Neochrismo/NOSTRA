@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ecfdf5"/>
+  <circle cx="1090" cy="65" r="300" fill="#d1fae5"/>
+  <circle cx="1120" cy="590" r="260" fill="#d1fae5"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="80" y="190" font-size="76" font-weight="700" fill="#065f46">ABAROVIA</text>
+    <text x="80" y="295" font-size="46" font-weight="700" fill="#142b22">Agriculture. Connected.</text>
+    <text x="80" y="365" font-size="30" fill="#4b6358">Explore products. Compare seller offers.</text>
+    <rect x="80" y="445" width="355" height="66" rx="33" fill="#065f46"/>
+    <text x="112" y="488" font-size="26" font-weight="700" fill="white">Explore the marketplace</text>
+  </g>
+  <g fill="none" stroke="#047857" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M940 326 C859 216 970 154 1090 160 C1090 294 1037 383 940 326 Z"/>
+    <path d="M910 380 L1030 220"/>
+  </g>
+</svg>

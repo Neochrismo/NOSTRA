@@ -10,12 +10,12 @@ export default function Home() {
     <>
       <SEO
         title="Agricultural Marketplace"
-        description="Explore agricultural products, compare seller offers and connect with producers on ABARO."
+        description="Explore agricultural products, compare seller offers and connect with producers on ABAROVIA."
         url="/"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "ABARO",
+          name: "ABAROVIA",
           url: import.meta.env.VITE_SITE_URL || "https://abarovia.com",
         }}
       />
