@@ -1,3 +1,4 @@
+import { privateEntryPaths } from "../src/lib/private-routes.js";
 import {
   legalDocuments,
   LEGAL_VERSION,
@@ -288,25 +289,7 @@ export async function generateSeo({
           "</a></p>",
       ),
     );
-  const privatePaths = [
-    "verify-email",
-    "search",
-    "login",
-    "signup",
-    "dashboard",
-    "seller",
-    "sell",
-    "logistics",
-    "profile",
-    "cart",
-    "checkout",
-    "wishlist",
-    "orders",
-    "messages",
-    "notifications",
-    "order-problems",
-    "admin",
-  ];
+  const privatePaths = privateEntryPaths;
   for (const path of privatePaths)
     await save(
       "/" + path,

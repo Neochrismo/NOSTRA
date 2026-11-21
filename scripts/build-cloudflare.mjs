@@ -1,6 +1,7 @@
 import { build } from "vite";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { privateEntryPaths } from "../src/lib/private-routes.js";
 
 await build({
   configFile: false,
@@ -22,7 +23,12 @@ await writeFile(
   JSON.stringify(
     {
       version: 1,
-      include: ["/api", "/api/*", "/products/*"],
+      include: [
+        "/api",
+        "/api/*",
+        "/products/*",
+        ...privateEntryPaths.map((path) => "/" + path + "/*"),
+      ],
       exclude: [],
     },
     null,

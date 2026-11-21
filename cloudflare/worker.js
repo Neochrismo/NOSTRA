@@ -1,4 +1,5 @@
 import { createProductPageHandler } from "../src/lib/product-page-handler.js";
+import { privateEntryPaths } from "../src/lib/private-routes.js";
 
 function publicApi(env) {
   const url = new URL(env.SEO_PUBLIC_API_URL || "");
@@ -35,7 +36,7 @@ function unavailable() {
   );
 }
 
-// Only /api and /products invoke this Worker. Static files bypass it.
+// API, product previews and nested account pages invoke this Worker. Static files bypass it.
 export function createCloudflareHandler({ fetchImpl = fetch } = {}) {
   let productHandler;
   let productSettings;
@@ -90,6 +91,25 @@ export function createCloudflareHandler({ fetchImpl = fetch } = {}) {
       }
       const slug = url.pathname.slice("/products/".length).replace(/\/$/, "");
       return productHandler(request, { params: { slug } });
+    }
+    const entry = privateEntryPaths.find((path) =>
+      url.pathname.startsWith("/" + path + "/"),
+    );
+    if (entry) {
+      if (!["GET", "HEAD"].includes(request.method))
+        return new Response(null, {
+          status: 405,
+          headers: { Allow: "GET, HEAD" },
+        });
+      const asset = await env.ASSETS.fetch(
+        new Request(new URL("/" + entry + "/", request.url), {
+          method: request.method,
+        }),
+      );
+      const response = new Response(asset.body, asset);
+      response.headers.set("Cache-Control", "no-store");
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return response;
     }
     return env.ASSETS.fetch(request);
   };

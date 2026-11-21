@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCloudflareHandler } from "../cloudflare/worker.js";
+import { privateEntryPaths } from "../src/lib/private-routes.js";
 
 const settings = {
   SEO_PUBLIC_API_URL: "https://abarovia-api.onrender.com/api",
@@ -206,4 +207,42 @@ test("ordinary static files pass directly to the assets binding", async () => {
     },
   });
   assert.equal(await response.text(), "static file");
+});
+
+test("direct nested account links receive their entry shell without exposing cookies or indexing", async () => {
+  const handle = createCloudflareHandler();
+  for (const [path, entry] of [
+    ["/orders/example/payment", "orders"],
+    ["/messages/example", "messages"],
+    ["/admin/listings", "admin"],
+    ["/sell/listings/example", "sell"],
+  ]) {
+    assert(privateEntryPaths.includes(entry));
+    const response = await handle(
+      new Request("https://abarovia.com" + path, {
+        headers: { Cookie: "private-session" },
+      }),
+      {
+        ASSETS: {
+          fetch: async (request) => {
+            assert.equal(new URL(request.url).pathname, "/" + entry + "/");
+            assert.equal(request.headers.get("cookie"), null);
+            return new Response("private app shell");
+          },
+        },
+      },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+  }
+  assert.equal(
+    (
+      await handle(
+        new Request("https://abarovia.com/orders/example", { method: "POST" }),
+        {},
+      )
+    ).status,
+    405,
+  );
 });
