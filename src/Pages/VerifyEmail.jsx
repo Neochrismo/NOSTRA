@@ -31,6 +31,8 @@ export default function VerifyEmail() {
     location.state?.verificationSent ? 60 : 0,
   );
   const [blocked, setBlocked] = useState(false);
+  const [buttonAttempt, setButtonAttempt] = useState(0);
+  const [buttonRetry, setButtonRetry] = useState(false);
   const inFlight = useRef(false);
 
   function complete(result) {
@@ -65,12 +67,13 @@ export default function VerifyEmail() {
         if (active) {
           setPhase("code");
           setError(failure.message);
+          setButtonRetry(!failure.status || failure.status >= 500);
         }
       });
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, buttonAttempt]);
 
   useEffect(() => {
     if (!cooldown) return;
@@ -220,6 +223,20 @@ export default function VerifyEmail() {
                   {busy ? "Please wait…" : "Verify email"}
                 </button>
               </form>
+              {token && buttonRetry && (
+                <button
+                  type="button"
+                  className="mt-4 text-sm text-green-800 underline"
+                  onClick={() => {
+                    setError("");
+                    setButtonRetry(false);
+                    setPhase("checking");
+                    setButtonAttempt((value) => value + 1);
+                  }}
+                >
+                  Retry the email verification button
+                </button>
+              )}
               {message && (
                 <p role="status" className="mt-4 text-sm text-green-900">
                   {message}

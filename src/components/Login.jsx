@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { authRequest } from "../lib/auth-api";
+import { loadLoginOptions } from "../lib/login-options.js";
 import LoginBotCheck from "./LoginBotCheck";
 
 export function LoginForm({ initialEmail = "", verified = false }) {
@@ -18,25 +18,31 @@ export function LoginForm({ initialEmail = "", verified = false }) {
   const [botToken, setBotToken] = useState("");
   const [botError, setBotError] = useState("");
   const [botCycle, setBotCycle] = useState(0);
+  const [botStatus, setBotStatus] = useState("idle");
   const [options, setOptions] = useState(null);
+  const [serverRequiresChallenge, setServerRequiresChallenge] = useState(false);
   const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
   const handleBotError = useCallback((message) => setBotError(message), []);
+  const needsChallenge = serverRequiresChallenge || options?.required === true;
 
   useEffect(() => {
     const controller = new AbortController();
-    authRequest("/login-options", { signal: controller.signal })
+    loadLoginOptions({ signal: controller.signal })
       .then((result) => {
         if (!controller.signal.aborted) {
           setOptions(result);
+          setServerRequiresChallenge(result.required);
           setBotError("");
         }
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setBotError("Could not load the login security check. Retry below.");
+          setBotError(
+            "Could not load the sign-in security settings. Your entered details are kept. Retry below.",
+          );
       });
     return () => controller.abort();
   }, [optionsAttempt]);
@@ -57,7 +63,9 @@ export function LoginForm({ initialEmail = "", verified = false }) {
       setError("Please check I’m not a robot before signing in.");
       return;
     }
-    if (!options || (options.required && !botToken)) {
+    // The backend validates every login. A stalled settings request must not
+    // block an attempt; a backend challenge requirement still fails closed.
+    if (needsChallenge && !botToken) {
       setError("Complete the security check before signing in.");
       return;
     }
@@ -95,8 +103,12 @@ export function LoginForm({ initialEmail = "", verified = false }) {
         });
       else setError(failure.message);
       if (failure.code?.startsWith("BOT_CHECK_")) {
+        setServerRequiresChallenge(true);
+        setOptions(null);
         try {
-          setOptions(await authRequest("/login-options"));
+          const refreshed = await loadLoginOptions();
+          setOptions(refreshed);
+          setServerRequiresChallenge(refreshed.required);
         } catch {
           setBotError("Could not refresh the security check. Please retry.");
         }
@@ -168,6 +180,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
               checked={humanConfirmed}
               onChange={(event) => {
                 setHumanConfirmed(event.target.checked);
+                setBotStatus(event.target.checked ? "loading" : "idle");
                 setBotToken("");
                 setBotError("");
                 setBotCycle((value) => value + 1);
@@ -177,22 +190,37 @@ export function LoginForm({ initialEmail = "", verified = false }) {
             />
             I’m not a robot
           </label>
-          {humanConfirmed && options?.required && options.siteKey && (
+          {humanConfirmed && needsChallenge && options?.siteKey && (
             <div className="mt-3">
               <LoginBotCheck
                 siteKey={options.siteKey}
                 cycle={botCycle}
                 onToken={setBotToken}
                 onError={handleBotError}
+                onStatus={setBotStatus}
               />
             </div>
           )}
-          {!options && !botError && (
+          {humanConfirmed && needsChallenge && !botError && !botToken && (
             <p role="status" className="mt-2 text-xs text-stone-600">
-              Loading security check…
+              {botStatus === "interactive"
+                ? "Complete the security check above."
+                : "Checking your browser… If this does not finish, a retry option will appear."}
             </p>
           )}
-          {humanConfirmed && options?.required && !options.siteKey && (
+          {humanConfirmed && (!needsChallenge || botToken) && (
+            <p role="status" className="mt-2 text-xs text-green-800">
+              {botToken
+                ? "Security check complete. You can sign in."
+                : "Confirmation checked. You can sign in."}
+            </p>
+          )}
+          {!options && !botError && (!humanConfirmed || needsChallenge) && (
+            <p role="status" className="mt-2 text-xs text-stone-600">
+              Loading sign-in security settings…
+            </p>
+          )}
+          {humanConfirmed && needsChallenge && options && !options.siteKey && (
             <p role="alert" className="mt-2 text-sm text-red-800">
               The security check is temporarily unavailable. Please try again
               shortly.
@@ -212,9 +240,12 @@ export function LoginForm({ initialEmail = "", verified = false }) {
                 setBotToken("");
                 setBotCycle((value) => value + 1);
                 if (!options) setOptionsAttempt((value) => value + 1);
+                setBotStatus("loading");
               }}
             >
-              Retry security check
+              {options
+                ? "Retry security check"
+                : "Retry loading security settings"}
             </button>
           )}
         </div>
@@ -226,10 +257,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
         <button
           type="submit"
           disabled={
-            submitting ||
-            !humanConfirmed ||
-            !options ||
-            (options.required && !botToken)
+            submitting || !humanConfirmed || (needsChallenge && !botToken)
           }
           className="w-full rounded-lg bg-green-800 py-3 font-semibold text-white disabled:opacity-50"
         >

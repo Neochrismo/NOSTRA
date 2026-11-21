@@ -27,11 +27,13 @@ function Signup() {
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [showRecovery, setShowRecovery] = useState(false);
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
     e.target.setCustomValidity("");
     setError("");
+    setShowRecovery(false);
     setFieldErrors((previous) => ({ ...previous, [name]: undefined }));
     setFormData((previous) => ({
       ...previous,
@@ -74,6 +76,9 @@ function Signup() {
         },
       });
     } catch (error) {
+      setShowRecovery(
+        ["ACCOUNT_EXISTS", "REQUEST_TIMEOUT"].includes(error.code),
+      );
       const phoneError = error.details?.find(
         (detail) => detail.field === "phone",
       );
@@ -213,6 +218,33 @@ function Signup() {
           {error && (
             <p role="alert" className="text-red-500 text-xs sm:text-sm">
               {error}
+            </p>
+          )}
+          {showRecovery && (
+            <p className="text-sm text-stone-600">
+              If your account was already created, you can{" "}
+              <Link
+                to="/verify-email"
+                state={{
+                  email: formData.email.trim().toLowerCase(),
+                  from: location.state?.from,
+                }}
+                className="text-green-800 underline"
+              >
+                verify your email
+              </Link>{" "}
+              or{" "}
+              <Link
+                to="/login"
+                state={{
+                  email: formData.email.trim().toLowerCase(),
+                  from: location.state?.from,
+                }}
+                className="text-green-800 underline"
+              >
+                sign in
+              </Link>
+              . Otherwise, check your email and phone number and try again.
             </p>
           )}
 
