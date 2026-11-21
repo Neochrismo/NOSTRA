@@ -129,13 +129,11 @@ test("SEO build creates crawlable catalogue HTML, unique social metadata and pri
     assert(verificationPage.includes("noindex, nofollow"));
     assert(verificationPage.includes("/assets/app.js"));
     const redirects = await readFile(join(out, "_redirects"), "utf8");
-    assert(redirects.includes("/* /404.html 404"));
+    assert(!redirects.includes("/* /404.html 404"));
+    assert(!redirects.includes("/api/* https://"));
+    assert((await readFile(join(out, "404.html"), "utf8")).includes("noindex"));
     assert(redirects.includes("/orders/* /orders/index.html 200"));
     assert(redirects.includes("/verify-email/* /verify-email/index.html 200"));
-    assert(
-      redirects.indexOf("/verify-email/*") <
-        redirects.indexOf("/* /404.html 404"),
-    );
     const schema = catalogueStructuredData(product, "https://abaro.example");
     assert(!JSON.stringify(schema).includes("aggregateRating"));
     assert(!JSON.stringify(schema).includes('"price"'));

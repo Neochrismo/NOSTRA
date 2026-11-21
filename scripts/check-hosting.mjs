@@ -11,7 +11,7 @@ export function checkHosting(env) {
  if(!httpsUrl(env.SEO_PUBLIC_API_URL)||!new URL(env.SEO_PUBLIC_API_URL).pathname.endsWith('/api'))errors.push('Set SEO_PUBLIC_API_URL to the public HTTPS API URL ending in /api.');
  if(env.SEO_API_URL!==env.SEO_PUBLIC_API_URL)errors.push('Use the same staging API for SEO_API_URL and SEO_PUBLIC_API_URL.');
  if((env.VITE_API_URL||'/api')!=='/api')errors.push('VITE_API_URL must be /api so website sessions and media use the same-origin proxy.');
- if(env.DEPLOYMENT_ENV==='staging'&&env.VITE_SEO_INDEXABLE!=='false')errors.push('Staging must set VITE_SEO_INDEXABLE=false in both Build and Functions scopes.');
+ if(env.DEPLOYMENT_ENV==='staging'&&env.VITE_SEO_INDEXABLE!=='false')errors.push('Staging must set VITE_SEO_INDEXABLE=false for the build and Cloudflare runtime.');
  if(errors.length)throw Error('Hosting configuration is incomplete:\n'+errors.join('\n'));
  return true;
 }

@@ -377,15 +377,10 @@ export async function generateSeo({
       publicApi.password
     )
       throw Error("SEO_PUBLIC_API_URL must use HTTPS without credentials.");
-    redirects =
-      "/api/* " +
-      publicApi.href.replace(/\/$/, "") +
-      "/:splat 200\n" +
-      redirects;
   }
   for (const path of privatePaths)
     redirects += "/" + path + "/* /" + path + "/index.html 200\n";
-  redirects += "/* /404.html 404\n";
+
   await writeFile(resolve(output, "_redirects"), redirects);
   await writeFile(
     resolve(output, "_headers"),

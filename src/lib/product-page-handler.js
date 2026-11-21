@@ -1,9 +1,10 @@
-import { productDocument } from "../../src/lib/product-document.js";
-import { siteOrigin, DEFAULT_SITE_URL } from "../../src/lib/seo.js";
+import { productDocument } from "./product-document.js";
+import { siteOrigin, DEFAULT_SITE_URL } from "./seo.js";
 
 export function createProductPageHandler({
   fetchImpl = fetch,
-  env = process.env,
+  templateFetch = fetchImpl,
+  env = {},
 } = {}) {
   const templates = new Map();
   const unavailable = (status, message) =>
@@ -26,7 +27,7 @@ export function createProductPageHandler({
   async function template(origin) {
     const cached = templates.get(origin);
     if (cached && cached.until > Date.now()) return cached.promise;
-    const promise = fetchImpl(new URL("/index.html", origin), {
+    const promise = templateFetch(new URL("/index.html", origin), {
       signal: AbortSignal.timeout(10000),
     })
       .then(async (response) => {
@@ -64,9 +65,7 @@ export function createProductPageHandler({
       if (api.protocol !== "https:" || api.username || api.password)
         throw Error("Use a public HTTPS catalogue API");
       const site = siteOrigin(env.VITE_SITE_URL || DEFAULT_SITE_URL),
-        origin = siteOrigin(
-          env.DEPLOY_PRIME_URL || env.URL || new URL(request.url).origin,
-        );
+        origin = siteOrigin(new URL(request.url).origin);
       const pageValue = new URL(request.url).searchParams.get("page"),
         page = /^[1-9][0-9]{0,3}$/.test(pageValue || "")
           ? Number(pageValue)
@@ -97,8 +96,6 @@ export function createProductPageHandler({
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "public, max-age=0, must-revalidate",
-          "Netlify-CDN-Cache-Control":
-            "public, max-age=60, stale-while-revalidate=30",
           "X-Content-Type-Options": "nosniff",
           ...(noindex ? { "X-Robots-Tag": "noindex, nofollow" } : {}),
         },
@@ -108,9 +105,3 @@ export function createProductPageHandler({
     }
   };
 }
-export default createProductPageHandler();
-export const config = {
-  path: "/products/:slug",
-  method: ["GET", "HEAD"],
-  preferStatic: false,
-};

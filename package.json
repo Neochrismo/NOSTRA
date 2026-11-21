@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prerender-seo.mjs",
+    "build": "vite build && node scripts/prerender-seo.mjs && node scripts/build-cloudflare.mjs",
     "build:hosting": "node scripts/check-hosting.mjs && npm run build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -16,7 +16,8 @@
     "test:camera-drafts": "node --test --test-isolation=none tests/camera-store.test.js tests/capture-readiness.test.js tests/camera-upload.test.js tests/draft-id.test.js tests/upload-saved-captures.test.js tests/listing-draft.test.js",
     "seo:generate": "node scripts/prerender-seo.mjs",
     "test:seo": "node --test --test-isolation=none tests/seo.test.js tests/product-sharing.test.js",
-    "test:browsing": "node --test --test-isolation=none tests/browsing-state.test.js tests/category-previews.test.js tests/seo.test.js"
+    "test:browsing": "node --test --test-isolation=none tests/browsing-state.test.js tests/category-previews.test.js tests/seo.test.js",
+    "test:hosting": "node --test --test-isolation=none tests/cloudflare-hosting.test.js tests/hosting-config.test.js tests/product-sharing.test.js tests/seo.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.2",
