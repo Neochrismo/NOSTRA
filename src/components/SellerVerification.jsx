@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {Link} from 'react-router-dom';
 import { verificationRequest, uploadVerificationEvidence } from '../lib/verification-api';
 import { verificationReadiness } from '../lib/verification-readiness';
 import { mediaUrl } from '../lib/camera-api';
@@ -91,7 +92,7 @@ export default function SellerVerification({ onStatusChanged, profileVersion }) 
         {recording?<div className="space-y-2"><RecordingPreview blob={recording.blob}/><p className="text-sm text-green-800">✓ Selfie recorded — ready to upload with your submission.</p><p className="text-xs text-stone-500">Keep this page open until submission completes. Refreshing requires a new recording.</p></div>:row.evidence.selfieVideo&&<p className="text-green-800 text-sm">✓ Live selfie video uploaded.</p>}
         {row.sellerKind==='BUSINESS'&&<DocumentPicker slot="businessDocument" title="Business registration certificate" evidence={row.evidence.businessDocument} busy={busy} onUpload={upload}/>}
         <p className="text-sm text-stone-600">Evidence and the encrypted NIN are retained for up to 180 days while unfinished or under review, and 90 days after a decision. We use them for manual seller verification.</p>
-        <label className="flex gap-3 items-start text-sm"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>I confirm these documents are mine or I am authorised to represent this business, and agree to their private use for seller verification and the retention period above.</span></label>
+        <label className="flex gap-3 items-start text-sm"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>Read the <Link to="/terms#sellers" target="_blank" rel="noopener noreferrer" className="underline">seller terms</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy Policy</Link>. I confirm these documents are mine or I am authorised to represent this business, and agree to their private use for seller verification and the retention period above.</span></label>
         <div id="verification-checklist" className={`rounded-lg p-4 text-sm ${readiness.ready?'bg-green-50 text-green-900':'bg-amber-50 text-amber-900'}`}>{readiness.ready?<p>✓ All requirements complete. Ready to submit for review.</p>:<><p className="font-semibold mb-2">Before you can submit:</p><ul className="list-disc pl-5 space-y-1">{readiness.missing.map(item=><li key={item}>{item}</li>)}</ul></>}</div>
         <button type="button" aria-describedby="verification-checklist" disabled={!readiness.ready} className="bg-green-800 text-white px-4 py-3 rounded-lg disabled:opacity-50" onClick={submit}>Submit verification for review</button>
       </div>}

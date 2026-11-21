@@ -9,8 +9,14 @@ test('SEO build creates crawlable catalogue HTML, unique social metadata and pri
   const {pages}=await generateSeo({outDir:out,apiUrl:'http://127.0.0.1:'+server.address().port+'/api',siteUrl:'https://abaro.example'});assert.equal(pages.length,4);
   const html=await readFile(join(out,'products',product.slug,'index.html'),'utf8');assert.equal((html.match(/rel="canonical"/g)||[]).length,1);assert(html.includes('Maize – Compare Seller Offers | ABARO'));assert(html.includes('https://abaro.example/products/'+product.slug));assert(html.includes('property="og:image" content="https://abaro.example/maize.jpg"'));assert(html.includes('<h1>Maize</h1>'));assert(html.includes('No approved, available seller listings yet.'));assert(!html.includes('yourdomain.com'));
   assert((await readFile(join(out,'orders','index.html'),'utf8')).includes('noindex, nofollow'));assert((await readFile(join(out,'404.html'),'utf8')).includes('Page not found'));
-  const sitemap=await readFile(join(out,'sitemap.xml'),'utf8');assert(sitemap.includes('/food-crops/cereals'));assert(!sitemap.includes('/orders'));assert(!sitemap.includes('<lastmod>'));
+  for(const kind of ['terms','privacy']) { const policy=await readFile(join(out,kind,'index.html'),'utf8');assert(policy.includes('stephenniyiadeloye@gmail.com'));assert(policy.includes('Draft for review'));assert(policy.includes('noindex, nofollow'));assert(policy.includes(kind==='terms'?'id="logistics"':'id="rights"')); }
+  const sitemap=await readFile(join(out,'sitemap.xml'),'utf8');assert(sitemap.includes('/food-crops/cereals'));assert(!sitemap.includes('/orders'));assert(!sitemap.includes('/terms'));assert(!sitemap.includes('/privacy'));assert(!sitemap.includes('<lastmod>'));
+  const verificationPage = await readFile(join(out, 'verify-email', 'index.html'), 'utf8');
+  assert(verificationPage.includes('noindex, nofollow'));
+  assert(verificationPage.includes('/assets/app.js'));
   const redirects=await readFile(join(out,'_redirects'),'utf8');assert(redirects.includes('/* /404.html 404'));assert(redirects.includes('/orders/* /orders/index.html 200'));
+  assert(redirects.includes('/verify-email/* /verify-email/index.html 200'));
+  assert(redirects.indexOf('/verify-email/*') < redirects.indexOf('/* /404.html 404'));
   const schema=catalogueStructuredData(product,'https://abaro.example');assert(!JSON.stringify(schema).includes('aggregateRating'));assert(!JSON.stringify(schema).includes('"price"'));
   await generateSeo({outDir:out,apiUrl:'http://127.0.0.1:'+server.address().port+'/api',siteUrl:'https://abaro.example',indexable:false});assert((await readFile(join(out,'robots.txt'),'utf8')).includes('Disallow: /'));assert(!(await readFile(join(out,'sitemap.xml'),'utf8')).includes('<loc>'));
  }finally{await new Promise(resolve=>server.close(resolve));if(out.startsWith(join(tmpdir(),'abaro-seo-')))await rm(out,{recursive:true,force:true});}

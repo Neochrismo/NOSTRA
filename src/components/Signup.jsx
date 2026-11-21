@@ -50,7 +50,7 @@ function Signup() {
         accountType:formData.accountType, email: formData.email, password: formData.password, termsAgreed: formData.termsAgreed,
         ...(formData.phone.trim() ? { phone: formData.phone.trim() } : {}),
       } });
-      navigate('/login', { state: { registered: true, from:formData.accountType==='LOGISTICS'?'/logistics/register':formData.accountType==='SELLER'?'/sell':location.state?.from||'/dashboard' } });
+      navigate('/verify-email', { state: { email:formData.email } });
     } catch (error) { setError(error.message); }
     finally { setSubmitting(false); }
   }
@@ -150,7 +150,7 @@ function Signup() {
               required
               className="mt-0.5 h-4 w-4 shrink-0 rounded text-green-600 focus:ring-green-500"
             />
-            <span>I agree to the Terms & Conditions and Privacy Policy.</span>
+            <span>I agree to the <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-green-800 underline">Terms and Conditions</Link>, including the terms for my chosen role, and acknowledge the <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-green-800 underline">Privacy Policy</Link>. Both open in a new tab so this form stays here.</span>
           </label>
 
           <button

@@ -2,6 +2,7 @@ import {requestSignal} from './request-signal.js';
 import { API_BASE } from './api-base.js';
 const base = API_BASE;
 export async function authRequest(path, { body, method = 'GET', signal } = {}) {
+  if(body?.password&&typeof window!=='undefined'&&!window.isSecureContext)throw new Error('Open ABARO using HTTPS before entering your password. HTTP is allowed only on localhost for development.');
   const response = await fetch(`${base}/auth${path}`, { method, credentials: 'include', signal:requestSignal(signal,30000),
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined });
@@ -9,6 +10,7 @@ export async function authRequest(path, { body, method = 'GET', signal } = {}) {
   if (!response.ok) {
     const error = new Error(payload.error?.details?.[0]?.message || payload.error?.message || 'Unable to complete the request.');
     error.status = response.status;
+    error.code = payload.error?.code;
     throw error;
   }
   return payload?.data;

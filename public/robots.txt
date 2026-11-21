@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://nostraneo.netlify.app/sitemap.xml
+Sitemap: https://abarovia.com/sitemap.xml

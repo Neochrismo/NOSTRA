@@ -40,7 +40,7 @@ export default function Login() {
       const account=await login({ ...loginData, rememberMe });
       const from=location.state?.from;
       navigate(typeof from==='string'&&from.startsWith('/')&&!from.startsWith('//')&&!from.includes(':')?from:account.primaryWorkspace==='LOGISTICS'?'/logistics':account.primaryWorkspace==='SELLER'?'/seller':'/dashboard',{replace:true,state:from?{resumeBrowse:true}:undefined});
-    } catch (error) { setError(error.message); }
+    } catch (error) { if(error.code==='EMAIL_NOT_VERIFIED'){navigate('/verify-email',{state:{email:loginData.email}});}else setError(error.message); }
     finally { setSubmitting(false); }
   }
 
@@ -55,7 +55,7 @@ export default function Login() {
           Welcome Back
         </h2>
 
-        {location.state?.registered && <p role="status" className="mb-4 text-green-700">Account created. You can now sign in.</p>}
+        <p className="mb-4 text-sm"><Link className="text-green-800 underline" to="/verify-email">Verify your email or request a new link</Link></p>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <input
