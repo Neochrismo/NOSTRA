@@ -30,6 +30,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
   const connectionRequest = useRef(null);
   const handleBotError = useCallback((message) => setBotError(message), []);
   const needsChallenge = serverRequiresChallenge || options?.required === true;
+  const humanVerified = needsChallenge ? Boolean(botToken) : humanConfirmed;
 
   useEffect(() => () => connectionRequest.current?.abort(), []);
 
@@ -70,8 +71,8 @@ export function LoginForm({ initialEmail = "", verified = false }) {
   async function submit(event) {
     event.preventDefault();
     if (inFlight.current) return;
-    if (!humanConfirmed) {
-      setError("Please check I’m not a robot before signing in.");
+    if (!humanVerified) {
+      setError("Complete the I’m not a robot check before signing in.");
       return;
     }
     // The backend validates every login. A stalled settings request must not
@@ -94,7 +95,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
         email: credentials.email.trim().toLowerCase(),
         password: credentials.password,
         rememberMe,
-        humanConfirmed,
+        humanConfirmed: humanVerified,
         ...(botToken ? { botToken } : {}),
       });
       const from = location.state?.from;
@@ -193,25 +194,27 @@ export function LoginForm({ initialEmail = "", verified = false }) {
           </label>
         </div>
         <div className="rounded-lg border bg-stone-50 p-3">
-          <label className="flex items-center gap-3 font-medium">
-            <input
-              required
-              type="checkbox"
-              checked={humanConfirmed}
-              onChange={(event) => {
-                setHumanConfirmed(event.target.checked);
-                setBotStatus(event.target.checked ? "loading" : "idle");
-                setBotToken("");
-                setBotError("");
-                setBotCycle((value) => value + 1);
-                setError("");
-              }}
-              className="h-5 w-5"
-            />
-            I’m not a robot
-          </label>
-          {humanConfirmed && needsChallenge && options?.siteKey && (
-            <div className="mt-3">
+          {!needsChallenge && (options || botError) && (
+            <label className="flex items-center gap-3 font-medium">
+              <input
+                required
+                type="checkbox"
+                checked={humanConfirmed}
+                onChange={(event) => {
+                  setHumanConfirmed(event.target.checked);
+                  setBotStatus(event.target.checked ? "loading" : "idle");
+                  setBotToken("");
+                  setBotError("");
+                  setBotCycle((value) => value + 1);
+                  setError("");
+                }}
+                className="h-5 w-5"
+              />
+              I’m not a robot
+            </label>
+          )}
+          {needsChallenge && options?.siteKey && (
+            <div>
               <LoginBotCheck
                 siteKey={options.siteKey}
                 cycle={botCycle}
@@ -221,14 +224,14 @@ export function LoginForm({ initialEmail = "", verified = false }) {
               />
             </div>
           )}
-          {humanConfirmed && needsChallenge && !botError && !botToken && (
+          {needsChallenge && !botError && !botToken && (
             <p role="status" className="mt-2 text-xs text-stone-600">
               {botStatus === "interactive"
                 ? "Complete the security check above."
                 : "Checking your browser… If this does not finish, a retry option will appear."}
             </p>
           )}
-          {humanConfirmed && (!needsChallenge || botToken) && (
+          {humanVerified && (
             <p role="status" className="mt-2 text-xs text-green-800">
               {botToken
                 ? "Security check complete. You can sign in."
@@ -240,7 +243,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
               Loading sign-in security settings…
             </p>
           )}
-          {humanConfirmed && needsChallenge && options && !options.siteKey && (
+          {needsChallenge && options && !options.siteKey && (
             <p role="alert" className="mt-2 text-sm text-red-800">
               The security check is temporarily unavailable. Please try again
               shortly.
@@ -282,9 +285,7 @@ export function LoginForm({ initialEmail = "", verified = false }) {
         )}
         <button
           type="submit"
-          disabled={
-            submitting || !humanConfirmed || (needsChallenge && !botToken)
-          }
+          disabled={submitting || !humanVerified}
           className="w-full rounded-lg bg-green-800 py-3 font-semibold text-white disabled:opacity-50"
         >
           {submitting ? "Signing in…" : "Sign in"}
