@@ -7,7 +7,19 @@
     "VITE_API_URL": "/api",
     "SEO_API_URL": "https://abarovia-api.onrender.com/api",
     "SEO_PUBLIC_API_URL": "https://abarovia-api.onrender.com/api",
-    "DEPLOYMENT_ENV": "staging",
-    "VITE_SEO_INDEXABLE": "false"
+    "DEPLOYMENT_ENV": "production",
+    "VITE_SEO_INDEXABLE": "true"
+  },
+  "env": {
+    "preview": {
+      "vars": {
+        "VITE_SITE_URL": "https://abarovia.com",
+        "VITE_API_URL": "/api",
+        "SEO_API_URL": "https://abarovia-api.onrender.com/api",
+        "SEO_PUBLIC_API_URL": "https://abarovia-api.onrender.com/api",
+        "DEPLOYMENT_ENV": "staging",
+        "VITE_SEO_INDEXABLE": "false"
+      }
+    }
   }
 }
