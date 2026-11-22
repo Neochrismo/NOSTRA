@@ -122,6 +122,10 @@ test("SEO build creates crawlable catalogue HTML, unique social metadata and pri
     assert(!sitemap.includes("/terms"));
     assert(!sitemap.includes("/privacy"));
     assert(!sitemap.includes("<lastmod>"));
+    const crawlerRules = await readFile(join(out, "robots.txt"), "utf8");
+    assert(crawlerRules.includes("Disallow: /api/\n"));
+    for (const route of ["categories", "catalogue-products", "auth/me$"])
+      assert(crawlerRules.includes(`Allow: /api/${route}\n`));
     const verificationPage = await readFile(
       join(out, "verify-email", "index.html"),
       "utf8",

@@ -340,7 +340,9 @@ export async function generateSeo({
   await writeFile(
     resolve(output, "robots.txt"),
     indexable
-      ? "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: " +
+      ? "User-agent: *\nAllow: /\nDisallow: /api/\n" +
+          "Allow: /api/categories\nAllow: /api/catalogue-products\n" +
+          "Allow: /api/auth/me$\nSitemap: " +
           site +
           "/sitemap.xml\n"
       : "User-agent: *\nDisallow: /\n",
