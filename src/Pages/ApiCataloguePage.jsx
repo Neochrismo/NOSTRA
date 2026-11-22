@@ -1,9 +1,9 @@
 import { BackToBrowsing } from "../components/BrowseNavigation";
-import { pageNumber } from "../lib/browse-state";
+import { cataloguePagination } from "../lib/catalogue-pagination.js";
 import SEO from "../components/SEO";
 import { breadcrumbData, DEFAULT_SITE_URL } from "../lib/seo.js";
 import { useEffect, useRef } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useCatalogue } from "../context/catalogue-context";
 import { categoryPreviews } from "../lib/category-previews";
 import CatalogueStatus from "../components/CatalogueStatus";
@@ -70,8 +70,7 @@ export default function ApiCataloguePage() {
   const { categorySlug, subcategorySlug } = useParams(),
     { categories, products, loading, error } = useCatalogue();
   const [params, setParams] = useSearchParams();
-  const page = pageNumber(params.get("page")),
-    sort = params.get("sort") === "name-desc" ? "name-desc" : "name";
+  const sort = params.get("sort") === "name-desc" ? "name-desc" : "name";
   const setPage = (value) => {
     const next = new URLSearchParams(params);
     value > 1 ? next.set("page", String(value)) : next.delete("page");
@@ -126,8 +125,24 @@ export default function ApiCataloguePage() {
           : a.name.localeCompare(b.name),
       )
     : [];
-  const pages = Math.max(1, Math.ceil(ordered.length / 24)),
-    current = Math.min(page, pages);
+  const pages = Math.max(1, Math.ceil(ordered.length / 24));
+  const { current, canonicalParams, changed } = cataloguePagination(
+    params,
+    pages,
+  );
+  const cataloguePath = "/" + parent.slug + (sub ? "/" + sub.slug : "");
+  if (changed)
+    return (
+      <Navigate
+        replace
+        to={{
+          pathname: cataloguePath,
+          search: canonicalParams.toString()
+            ? "?" + canonicalParams.toString()
+            : "",
+        }}
+      />
+    );
   const previews = sub ? [] : categoryPreviews(parent, products);
   return (
     <>
@@ -142,7 +157,7 @@ export default function ApiCataloguePage() {
           "/" +
           parent.slug +
           (sub ? "/" + sub.slug : "") +
-          (page > 1 ? "?page=" + page : "")
+          (current > 1 ? "?page=" + current : "")
         }
         structuredData={breadcrumbData(
           [
