@@ -1,3 +1,5 @@
+import LocationButton from "../components/LocationButton";
+import DeliveryQuoteDetails from "../components/DeliveryQuoteDetails";
 import { createDraftId } from "../lib/draft-id";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -54,6 +56,14 @@ function CheckoutForm({ user }) {
         method: "POST",
         body: {
           destination: {
+            ...(shipping.shippingLatitude != null
+              ? {
+                  coordinates: {
+                    latitude: shipping.shippingLatitude,
+                    longitude: shipping.shippingLongitude,
+                  },
+                }
+              : {}),
             country: shipping.shippingCountry.trim(),
             region: shipping.shippingRegion.trim(),
             city: shipping.shippingCity.trim(),
@@ -90,7 +100,10 @@ function CheckoutForm({ user }) {
     setError("");
     try {
       const details = Object.fromEntries(
-        Object.entries(shipping).map(([key, value]) => [key, value.trim()]),
+        Object.entries(shipping).map(([key, value]) => [
+          key,
+          typeof value === "string" ? value.trim() : value,
+        ]),
       );
       const deliverySelections = quote.delivery.groups.map((group) => ({
         sellerId: group.sellerId,
@@ -196,12 +209,41 @@ function CheckoutForm({ user }) {
                   setShipping((previous) => ({
                     ...previous,
                     [key]: event.target.value,
+                    ...([
+                      "shippingCountry",
+                      "shippingRegion",
+                      "shippingCity",
+                      "shippingAddress1",
+                    ].includes(key)
+                      ? {
+                          shippingLatitude: undefined,
+                          shippingLongitude: undefined,
+                        }
+                      : {}),
                   }))
                 }
                 className="block w-full border rounded-lg p-3 mt-1"
               />
             </label>
           ))}
+          <LocationButton
+            disabled={Boolean(busy)}
+            value={
+              shipping.shippingLatitude != null
+                ? {
+                    latitude: shipping.shippingLatitude,
+                    longitude: shipping.shippingLongitude,
+                  }
+                : undefined
+            }
+            onChange={(point) =>
+              setShipping((v) => ({
+                ...v,
+                shippingLatitude: point?.latitude,
+                shippingLongitude: point?.longitude,
+              }))
+            }
+          />
           <button
             type="button"
             onClick={review}
@@ -285,6 +327,7 @@ function CheckoutForm({ user }) {
                           />
                           <span>
                             <span className="font-semibold">{option.name}</span>
+                            <DeliveryQuoteDetails option={option} />
                             <span className="block font-medium text-green-800 mt-1">
                               {option.method === "DIRECT_ARRANGEMENT"
                                 ? "No delivery fee added at checkout"
@@ -295,7 +338,7 @@ function CheckoutForm({ user }) {
                             <span className="block text-sm text-stone-600 mt-1">
                               {option.method === "DIRECT_ARRANGEMENT"
                                 ? "Agree the delivery cost, pickup and timing with the seller in Messages. No ABAROVIA logistics provider will be booked."
-                                : `${option.method === "BUYER_SELECTED_LOGISTICS" ? "Approved ABAROVIA provider" : "Seller-arranged service"} · Estimated ${option.estimatedDaysMin}–${option.estimatedDaysMax} days`}
+                                : `${option.method === "BUYER_SELECTED_LOGISTICS" ? "Approved ABAROVIA provider" : "Seller-arranged service"}`}
                             </span>
                           </span>
                         </label>

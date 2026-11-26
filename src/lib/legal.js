@@ -1,4 +1,4 @@
-export const LEGAL_VERSION = "2026-11-21-draft";
+export const LEGAL_VERSION = "2026-11-26-draft";
 export const LEGAL_EMAIL = "customersupport@abarovia.com";
 export const LEGAL_NOTICE =
   "Draft for review. ABAROVIA’s legal operator name and business contact address must be confirmed before public launch. These pages describe the current development service; they are not a promise that live payments are available.";
@@ -95,6 +95,7 @@ export const legalDocuments = {
         [
           "Account information includes your name, email, optional phone, selected account use, password hash and session records. Shop and logistics profiles contain contact and location information, descriptions, coverage and rates. Orders contain product choices, quantities, addresses, contact details, delivery progress and complaint records.",
           "Seller verification can include a national identity number, identity document image, live challenge video and business registration evidence. Logistics applications include official registration, operating and scope documents. Product listings contain live photos and videos, capture times and submitted product details. Messages, reviews and order complaint evidence are also stored.",
+          "You can choose to share a current location point for delivery estimates, checkout or a seller pickup address. We ask through a location button and the browser permission prompt before obtaining it. Manual addresses remain available. A point used only to preview delivery options is not saved to your account; saved pickup and order points are stored with those records and shared with authorised participants for fulfilment. Exact pickup points are not included in public product responses. You can remove an optional point before saving or ordering, and change your browser location permission at any time.",
           "Technical records include session identifiers, browser information and operational/security logs. Recently viewed products, favourites and unfinished capture drafts may be stored on your device. Anonymous browsing session and product-view records support product recommendations.",
         ],
       ],

@@ -1,3 +1,5 @@
+import ShippingDetailsForm from "../components/ShippingDetailsForm";
+import { weightUnits, newShippingDetails } from "../lib/shipping";
 import { listingSubmissionReadiness } from "../lib/listing-submission-readiness";
 import {
   createListingDraft,
@@ -566,7 +568,7 @@ export default function ListingEditor({
       const response = await cameraRequest(`/products/${draft.productId}`);
       const fields = { ...draft.fields };
       for (const field of editableKeys)
-        fields[field] = response.data[field] ?? "";
+        fields[field] = response.data[field] ?? (field === "shippingDetails" ? null : "");
       update({
         ...current.current,
         fields,
@@ -997,7 +999,16 @@ export default function ListingEditor({
               <select
                 className={style}
                 value={fields.unit}
-                onChange={(e) => set({ unit: e.target.value })}
+                onChange={(e) =>
+                  set({
+                    unit: e.target.value,
+                    shippingDetails: {
+                      ...newShippingDetails(),
+                      ...(fields.shippingDetails || {}),
+                      unitWeightKg: weightUnits[e.target.value] ?? "",
+                    },
+                  })
+                }
               >
                 {[
                   "KG",
@@ -1031,6 +1042,11 @@ export default function ListingEditor({
                 />
               </label>
             )}
+            <ShippingDetailsForm
+              unit={fields.unit}
+              value={fields.shippingDetails}
+              onChange={(value) => set({ shippingDetails: value })}
+            />
             <label>
               Delivery for this product
               <select

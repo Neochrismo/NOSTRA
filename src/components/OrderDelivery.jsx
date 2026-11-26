@@ -1,3 +1,5 @@
+import { deliveryTime } from "../lib/shipping";
+import DeliveryQuoteDetails from "./DeliveryQuoteDetails";
 import { formatMoney } from "../lib/commerce-api";
 export default function OrderDelivery({
   snapshot,
@@ -42,10 +44,10 @@ export default function OrderDelivery({
           {option.method === "BUYER_SELECTED_LOGISTICS"
             ? "Approved logistics provider"
             : "Seller-arranged delivery"}{" "}
-          · Estimated {option.estimatedDaysMin}–{option.estimatedDaysMax} days
-          after confirmed payment.
+          · Estimated travel {deliveryTime(option)} after goods are ready.
         </p>
       )}
+      {option.shipment && <DeliveryQuoteDetails option={option} />}
       {plan && (
         <>
           <p className="font-medium mt-2">

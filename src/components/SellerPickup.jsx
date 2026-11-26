@@ -1,3 +1,4 @@
+import LocationButton from "./LocationButton";
 import { useEffect, useState } from "react";
 import { sellerRequest } from "../lib/seller-api";
 const blank = {
@@ -102,6 +103,11 @@ export default function SellerPickup() {
               </label>
             ))}
           </fieldset>
+          <LocationButton
+            value={form.coordinates}
+            disabled={busy}
+            onChange={(coordinates) => setForm((v) => ({ ...v, coordinates }))}
+          />
           <button
             disabled={busy}
             className="bg-green-800 text-white rounded-lg px-4 py-3"
