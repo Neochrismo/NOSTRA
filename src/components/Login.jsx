@@ -184,6 +184,13 @@ export function LoginForm({ initialEmail = "", verified = false }) {
             />
             Show password
           </label>
+          <Link
+            to="/forgot-password"
+            state={{ email: credentials.email, from: location.state?.from }}
+            className="text-green-800 underline"
+          >
+            Forgot your password?
+          </Link>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

@@ -7,7 +7,7 @@ export async function authRequest(
   { body, method = "GET", signal, timeoutMs = 30000 } = {},
 ) {
   if (
-    body?.password &&
+    (body?.password || body?.currentPassword || body?.newPassword) &&
     typeof window !== "undefined" &&
     !window.isSecureContext
   )
