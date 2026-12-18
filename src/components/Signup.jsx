@@ -4,6 +4,7 @@ import {
 } from "../lib/registration";
 import { rememberVerificationEmail } from "../lib/email-verification";
 import { authRequest } from "../lib/auth-api";
+import { useFormBotCheck } from "./FormBotCheck";
 import React, { useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 
@@ -28,6 +29,7 @@ function Signup() {
   const inFlight = useRef(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [showRecovery, setShowRecovery] = useState(false);
+  const bot = useFormBotCheck("register", "Sign-up security check");
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -51,6 +53,10 @@ function Signup() {
       Object.entries(errors).find(([field]) => field !== "phone")?.[1] || "",
     );
     if (Object.keys(errors).length) return;
+    if (!bot.ready) {
+      setError("Complete the security check before creating your account.");
+      return;
+    }
     inFlight.current = true;
     setSubmitting(true);
     try {
@@ -65,8 +71,10 @@ function Signup() {
           ...(formData.phone.trim()
             ? { phone: normalizeRegistrationPhone(formData.phone) }
             : {}),
+          ...bot.fields(),
         },
       });
+      bot.afterSubmit();
       rememberVerificationEmail(formData.email.trim().toLowerCase());
       navigate("/verify-email", {
         state: {
@@ -76,6 +84,7 @@ function Signup() {
         },
       });
     } catch (error) {
+      bot.afterSubmit(error);
       setShowRecovery(
         ["ACCOUNT_EXISTS", "REQUEST_TIMEOUT"].includes(error.code),
       );
@@ -280,9 +289,11 @@ function Signup() {
             </span>
           </label>
 
+          {bot.element}
+
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !bot.ready}
             className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold cursor-pointer text-sm sm:text-base shadow-sm hover:shadow active:scale-[0.99]"
           >
             {submitting ? "Creating account…" : "Create Account"}

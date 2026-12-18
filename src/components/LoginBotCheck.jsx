@@ -6,6 +6,8 @@ import {
 
 export default function LoginBotCheck({
   siteKey,
+  action = "login",
+  label = "Login security check",
   cycle,
   onToken,
   onError,
@@ -22,6 +24,7 @@ export default function LoginBotCheck({
           api,
           element: target.current,
           siteKey,
+          action,
           onToken,
           onError,
           onStatus,
@@ -37,12 +40,12 @@ export default function LoginBotCheck({
       active = false;
       dispose?.();
     };
-  }, [siteKey, cycle, onToken, onError, onStatus]);
+  }, [siteKey, action, cycle, onToken, onError, onStatus]);
   return (
     <div
       ref={target}
       className="min-h-16 w-full"
-      aria-label="Login security check"
+      aria-label={label}
     />
   );
 }

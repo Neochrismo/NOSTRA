@@ -9,6 +9,7 @@ import {
 } from "../lib/email-verification";
 import { LoginForm } from "../components/Login";
 import SEO from "../components/SEO";
+import { useFormBotCheck } from "../components/FormBotCheck";
 
 export default function VerifyEmail() {
   const location = useLocation();
@@ -34,6 +35,10 @@ export default function VerifyEmail() {
   const [buttonAttempt, setButtonAttempt] = useState(0);
   const [buttonRetry, setButtonRetry] = useState(false);
   const inFlight = useRef(false);
+  const bot = useFormBotCheck(
+    "resend_verification",
+    "Resend verification security check",
+  );
 
   function complete(result) {
     setVerifiedEmail(result.email || email);
@@ -113,14 +118,19 @@ export default function VerifyEmail() {
       setError("Enter your email address first.");
       return;
     }
+    if (!bot.ready) {
+      setError("Complete the security check before requesting a new code.");
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await authRequest("/resend-verification", {
         method: "POST",
-        body: { email: email.trim().toLowerCase() },
+        body: { email: email.trim().toLowerCase(), ...bot.fields() },
       });
+      bot.afterSubmit();
       setMessage(result.message);
       setCooldown(60);
       setBlocked(false);
@@ -128,6 +138,7 @@ export default function VerifyEmail() {
       rememberVerificationEmail(email.trim().toLowerCase());
     } catch (failure) {
       setError(failure.message);
+      bot.afterSubmit(failure);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -244,10 +255,13 @@ export default function VerifyEmail() {
               )}
               <div className="mt-6 border-t pt-4 text-sm text-stone-600">
                 <p>Didn’t receive a code? Check your spam folder.</p>
+                {!cooldown && bot.element && (
+                  <div className="mt-3">{bot.element}</div>
+                )}
                 <button
                   type="button"
                   onClick={resend}
-                  disabled={busy || cooldown > 0}
+                  disabled={busy || cooldown > 0 || !bot.ready}
                   className="mt-2 text-green-800 underline disabled:text-stone-400"
                 >
                   {cooldown

@@ -76,6 +76,7 @@ export function startLoginChallenge({
   api,
   element,
   siteKey,
+  action = "login",
   onToken,
   onError,
   onStatus = () => {},
@@ -129,7 +130,7 @@ export function startLoginChallenge({
   try {
     widget = api.render(element, {
       sitekey: siteKey,
-      action: "login",
+      action,
       theme: "light",
       size: element.clientWidth < 300 ? "compact" : "flexible",
       retry: "never",

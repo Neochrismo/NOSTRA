@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { sellerRequest } from '../lib/seller-api';
 import ShopDetailsForm from '../components/ShopDetailsForm';
+import ChangePasswordForm from '../components/ChangePasswordForm';
 import Footer from '../components/Footer';
 function Settings() {
   const { user, refreshUser } = useAuth();
@@ -49,6 +50,7 @@ function Settings() {
   };
   return <>
     <section className="border rounded-xl p-5 mb-8"><h2 className="text-xl font-bold">Your account</h2><Link to="/dashboard" className="inline-block mt-3 mr-4 underline text-green-800">Your dashboards</Link><Link to="/logistics/register" className="inline-block mt-3 mr-4 underline text-green-800">Logistics registration</Link><Link to="/orders" className="inline-block mt-3 mr-4 underline text-green-800">Your orders</Link>{user.roles.includes("SELLER")&&<Link to="/sell/orders" className="inline-block mt-3 underline text-green-800">Seller orders</Link>}{user.roles.includes("ADMIN") && <Link className="inline-block my-3 mr-4 bg-green-800 text-white px-4 py-2 rounded-lg" to="/admin">Open admin dashboard</Link>}{user.roles.includes("ADMIN") && <Link className="text-green-700 underline" to="/admin/shop-requests">Review shop requests</Link>}{user.roles.includes("ADMIN") && <Link className="text-green-700 underline ml-4" to="/admin/listings">Review product listings</Link>}<p className="mt-3">{user.name}</p><p>{user.email}</p>{user.phone && <p>{user.phone}</p>}<p className="text-sm text-gray-500 mt-2">Your account stays available if your shop closes.</p></section>
+    <ChangePasswordForm email={user.email} />
     {message && <p role="status" className="bg-green-50 p-4 rounded-xl mb-5">{message}</p>}{error && <p role="alert" className="text-red-700 mb-4">{error}</p>}
     {state.loading ? <p role="status">Loading shop settings…</p> : state.error ? <div role="alert"><p>{state.error}</p><button onClick={reload} className="underline">Try again</button></div> : !state.profile ? <section><h2 className="text-xl font-bold">Shop settings</h2><p>You haven’t registered a shop yet.</p><Link className="text-green-700 underline" to="/sell">Create seller profile</Link></section> : <>
       <section className="border rounded-xl p-5"><h2 className="text-2xl font-bold">Shop settings</h2><p className="mt-3 font-semibold">{state.profile.displayName}</p>

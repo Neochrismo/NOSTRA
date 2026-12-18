@@ -17,7 +17,8 @@
     "seo:generate": "node scripts/prerender-seo.mjs",
     "test:seo": "node --test --test-isolation=none tests/seo.test.js tests/product-sharing.test.js",
     "test:browsing": "node --test --test-isolation=none tests/browsing-state.test.js tests/category-previews.test.js tests/seo.test.js",
-    "test:hosting": "node --test --test-isolation=none tests/cloudflare-hosting.test.js tests/hosting-config.test.js tests/product-sharing.test.js tests/seo.test.js"
+    "test:hosting": "node --test --test-isolation=none tests/cloudflare-hosting.test.js tests/hosting-config.test.js tests/product-sharing.test.js tests/seo.test.js",
+    "test:password-reset": "node --test --test-isolation=none tests/password-reset.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.2",

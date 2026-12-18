@@ -18,6 +18,8 @@ import { WishlistProvider } from "./context/WishListContext";
 
 const LegalPage = lazy(() => import("./Pages/LegalPage"));
 const VerifyEmail = lazy(() => import("./Pages/VerifyEmail"));
+const ForgotPassword = lazy(() => import("./Pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./Pages/ResetPassword"));
 const SearchPage = lazy(() => import("./Pages/SearchPage"));
 const OrderPayment = lazy(() => import("./Pages/OrderPayment"));
 const OrderProblems = lazy(() => import("./Pages/OrderProblems"));
@@ -49,7 +51,7 @@ const OrderHistory = lazy(() => import("./Pages/OrderHistory"));
 function App() {
   const location = useLocation();
   const workspaceArea =
-    /^\/(verify-email|terms|privacy|search|order-problems|dashboard|seller|logistics|sell|messages|notifications|checkout|cart|orders|profile|login|signup|products|product)(\/|$)/.test(
+    /^\/(verify-email|forgot-password|reset-password|terms|privacy|search|order-problems|dashboard|seller|logistics|sell|messages|notifications|checkout|cart|orders|profile|login|signup|products|product)(\/|$)/.test(
       location.pathname,
     );
   const adminArea =
@@ -105,6 +107,11 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<Signup />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />
+                    <Route
+                      path="/forgot-password"
+                      element={<ForgotPassword />}
+                    />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/terms" element={<LegalPage kind="terms" />} />
                     <Route
                       path="/privacy"
